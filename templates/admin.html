@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Admin Control Center - PDF Search System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -170,10 +171,14 @@
                             <td><span class="badge badge-category">${cat.file_count || 0} files</span></td>
                             <td>${formatDate(cat.created_at)}</td>
                             <td style="text-align: right;">
-                                <button class="btn btn-danger btn-sm" onclick="deleteCategory(${cat.id}, '${escapeHtml(cat.name)}')">Delete</button>
+                                <button class="btn btn-danger btn-sm delete-cat-btn" data-id="${cat.id}" data-name="${escapeHtml(cat.name)}">Delete</button>
                             </td>
                         `;
                         tbody.appendChild(tr);
+                    });
+
+                    tbody.querySelectorAll('.delete-cat-btn').forEach(btn => {
+                        btn.addEventListener('click', () => deleteCategory(parseInt(btn.dataset.id, 10), btn.dataset.name));
                     });
                 }
             } catch (err) {

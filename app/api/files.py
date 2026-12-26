@@ -160,6 +160,9 @@ def get_status(file_id: int):
         return error("File not found.", status=404)
     return ok({
         "file_id": file.id,
+        "original_name": file.original_name,
+        "category_slug": file.category_slug,
+        "is_temp": file.is_temp,
         "index_status": file.index_status,
         "page_count": file.page_count,
         "index_error": file.index_error,

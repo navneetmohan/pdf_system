@@ -64,9 +64,19 @@ def configure_logging(app: Flask):
     root = logging.getLogger()
     root.setLevel(log_level)
 
+    # Remove previously attached app handlers to avoid duplicates across create_app() calls
+    for h in list(root.handlers):
+        if getattr(h, "_pdf_system_handler", False):
+            root.removeHandler(h)
+            try:
+                h.close()
+            except Exception:
+                pass
+
     # Console handler
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(formatter)
+    console_handler._pdf_system_handler = True
     root.addHandler(console_handler)
 
     # Rotating file handler
@@ -78,6 +88,7 @@ def configure_logging(app: Flask):
             encoding="utf-8",
         )
         file_handler.setFormatter(formatter)
+        file_handler._pdf_system_handler = True
         root.addHandler(file_handler)
     except OSError as e:
         logging.warning("Could not create log file handler: %s", e)

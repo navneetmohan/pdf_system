@@ -13,12 +13,18 @@ function showToast(message, type = 'info', duration = 4000) {
 
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
-  
+
   let icon = 'ℹ️';
   if (type === 'success') icon = '✅';
   if (type === 'error') icon = '⚠️';
 
-  toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+  const iconSpan = document.createElement('span');
+  iconSpan.textContent = icon;
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message;
+  toast.appendChild(iconSpan);
+  toast.appendChild(document.createTextNode(' '));
+  toast.appendChild(msgSpan);
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -54,6 +60,32 @@ function formatDate(isoStr) {
     return isoStr;
   }
 }
+
+function getCsrfToken() {
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  return meta ? meta.getAttribute('content') : '';
+}
+
+// Automatically attach X-CSRF-Token on same-origin state-changing fetch requests
+(function () {
+  const origFetch = window.fetch;
+  window.fetch = function (input, init = {}) {
+    const method = (init.method || 'GET').toUpperCase();
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const isSameOrigin = !url.startsWith('http') || url.startsWith(window.location.origin);
+    if (isSameOrigin && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      const token = getCsrfToken();
+      if (token) {
+        const headers = new Headers(init.headers || {});
+        if (!headers.has('X-CSRF-Token')) {
+          headers.set('X-CSRF-Token', token);
+        }
+        init = { ...init, headers };
+      }
+    }
+    return origFetch.call(this, input, init);
+  };
+})();
 
 async function logout() {
   try {

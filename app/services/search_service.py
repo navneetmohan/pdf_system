@@ -14,6 +14,7 @@ FTS5 features used:
 """
 from __future__ import annotations
 
+import html
 import logging
 from dataclasses import dataclass
 from typing import Optional
@@ -23,8 +24,8 @@ from ..extensions import db
 logger = logging.getLogger(__name__)
 
 _SNIPPET_TOKENS = 20   # Words around each match in snippet
-_SNIPPET_HL_START = "<mark>"
-_SNIPPET_HL_END = "</mark>"
+_SNIPPET_MARKER_START = "\x01MS\x01"
+_SNIPPET_MARKER_END = "\x01ME\x01"
 
 
 @dataclass
@@ -145,7 +146,7 @@ def _execute_search(
     except Exception as e:
         # FTS5 syntax errors surface here
         logger.warning("FTS5 query error for query=%r: %s", query, e)
-        raise ValueError(f"Invalid search query syntax: {e}") from e
+        raise ValueError("Invalid search query syntax. Check quotes and boolean operators.") from e
 
     if total == 0:
         return SearchResponse([], 0, page, page_size, query, False)
@@ -171,7 +172,7 @@ def _execute_search(
         LIMIT ? OFFSET ?
         """,
         (
-            _SNIPPET_HL_START, _SNIPPET_HL_END, _SNIPPET_TOKENS,
+            _SNIPPET_MARKER_START, _SNIPPET_MARKER_END, _SNIPPET_TOKENS,
             *file_ids, safe_query,
             page_size, offset,
         ),
@@ -184,7 +185,7 @@ def _execute_search(
             original_name=r["original_name"],
             category_slug=r["category_slug"],
             page_number=r["page_number"],
-            snippet=r["snippet"] or "",
+            snippet=_render_safe_snippet(r["snippet"] or ""),
             rank=r["rank"],
         )
         for r in rows
@@ -197,6 +198,16 @@ def _execute_search(
         page_size=page_size,
         query=query,
         has_more=(offset + len(results)) < total,
+    )
+
+
+def _render_safe_snippet(raw_snippet: str) -> str:
+    """Escape HTML in PDF text while preserving FTS5 <mark> highlight tags."""
+    escaped = html.escape(raw_snippet, quote=True)
+    return (
+        escaped
+        .replace(_SNIPPET_MARKER_START, "<mark>")
+        .replace(_SNIPPET_MARKER_END, "</mark>")
     )
 
 

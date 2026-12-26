@@ -1,131 +1,69 @@
 # FIX_REPORT.md — PDF Search & Management System
 
-## Bug 1: `.env` was never loaded (`wsgi.py`)
-### Symptoms
-- `python wsgi.py` crashed immediately with `ConfigurationError: SECRET_KEY is not set`
-- Config resolution (`get_config()`) expects env vars to be set, but `load_dotenv()` was never called
-
-### Root Cause
-The `.env` file existed in the project root with all required values (`SECRET_KEY`, `DATABASE_URL`, etc.), but `wsgi.py` never called `load_dotenv()` before importing the app factory. Without this call, `os.getenv(...)` calls inside `get_config()` returned `None`, triggering the configuration error.
-
-### Fix
-Added `from dotenv import load_dotenv; load_dotenv()` at the very top of `wsgi.py` (before any app imports) so that `.env` is loaded into `os.environ` before config resolution runs.
-
-- **File:** `wsgi.py:1-2`
+This report documents all bugs discovered during the comprehensive audit and the fixes implemented and verified.
 
 ---
 
-## Bug 2: Invalid `body.get("file_id", type=int)` in `search.py`
-### Symptoms
-- `POST /api/search/file` raised an unhandled `TypeError` when `file_id` was absent or non-integer
-- The API returned a 500 instead of a proper 400 validation response
-
-### Root Cause
-`search.py` used `body.get("file_id", type=int)` which is **not a valid dict method signature**. The `.get()` method on plain Python `dict` only accepts a key and optional default value — the `type` keyword parameter is from `flask.Request.form.get()` / `flask.Request.args.get()`, not from `dict.get()`. Since `request.get_json()` returns a regular `dict`, the `type=int` was silently ignored (treated as a no-op), and the code path later failed when trying to use the raw value.
-
-### Fix
-Replaced with `int(body.get("file_id"))` wrapped in try/except to raise a proper validation error:
-
-```python
-try:
-    file_id = int(body.get("file_id"))
-except (TypeError, ValueError):
-    abort(400, description="Invalid or missing file_id")
-```
-
-- **File:** `app/api/search.py`
+## Previously Documented Fixes (Baseline)
+- `wsgi.py`: `load_dotenv()` added before `get_config()`.
+- `app/api/search.py`: Replaced invalid `body.get("file_id", type=int)` with `int(body.get("file_id"))` + exception handling.
+- `app/extensions.py`: Added `threading.RLock` to `Database` and `reset()` to `_InMemoryRateLimiter`.
+- `docker-compose.yml`: Fixed RQ worker command.
 
 ---
 
-## Bug 3: Nginx config referenced undefined `limit_req_zone` (`nginx.conf`)
-### Symptoms
-- Nginx would fail to start with `nginx: [emerg] unknown variable "limit_req_zone"` or error about undefined zone `login`
+## New Fixes Implemented
 
-### Root Cause
-The `nginx.conf` used `limit_req_zone ... zone=login:10m` in a commented-out block that was never active. The rate-limit directive `limit_req zone=login burst=5 nodelay;` on the `/api/auth/login` location block referenced a `login` zone that was never defined because the `limit_req_zone` directive was commented out.
+### Fix 1: `TestingConfig` used `/tmp/test_*` paths (Windows `PermissionError`)
+- **Root Cause**: `app/config.py` hardcoded `/tmp/test_uploads`, `/tmp/test_temp`, and `/tmp/test_cache`, which failed with `PermissionError` on Windows.
+- **Files Modified**: `app/config.py`
+- **Fix**: Switched `TestingConfig` storage paths to `os.path.join(tempfile.gettempdir(), ...)`.
+- **Regression Test**: `tests/test_core.py` (all 36 tests) and `tests/conftest.py` (`isolated_app`).
 
-### Fix
-Uncommented the `limit_req_zone $binary_remote_addr zone=login:10m rate=5r/m;` directive so the zone is properly defined before use.
+### Fix 2: Duplicate log handlers on repeated `create_app()` calls
+- **Root Cause**: `configure_logging()` in `app/utils/logging_config.py` appended new `StreamHandler` and `RotatingFileHandler` instances to the root logger every time `create_app()` was called.
+- **Files Modified**: `app/utils/logging_config.py`
+- **Fix**: Tagged app-owned handlers with `_pdf_system_handler = True` and removed prior app handlers before attaching new ones.
 
-- **File:** `docker/nginx.conf`
+### Fix 3: `Config` evaluated `os.getenv()` only at import time
+- **Root Cause**: `Config` class attributes read `os.getenv()` once when `app.config` was imported, ignoring subsequent `load_dotenv()` or environment updates.
+- **Files Modified**: `app/config.py`
+- **Fix**: Added `Config.__init__` to refresh environment-backed attributes at instantiation time.
 
----
+### Fix 4: Stored XSS in FTS5 search snippets and DOM XSS in templates
+- **Root Cause**: `search_service.py` passed `<mark>`/`</mark>` directly to SQLite `snippet()` and `templates/search.html` rendered `item.snippet` via `innerHTML`, allowing HTML/JS inside PDF text to execute. Additionally, `select.html`, `delete.html`, and `admin.html` interpolated filenames/categories into inline `onclick` attributes, and `app.js` `showToast()` used `innerHTML`.
+- **Files Modified**: `app/services/search_service.py`, `static/js/app.js`, `templates/select.html`, `templates/delete.html`, `templates/admin.html`
+- **Fix**: Used control-character sentinels (`\x01MS\x01` / `\x01ME\x01`) in `snippet()`, escaped HTML via `html.escape(..., quote=True)`, then restored `<mark>`/`</mark>`. Replaced inline `onclick` string interpolation with `data-*` attributes and `addEventListener`. Updated `showToast()` to use `textContent`.
+- **Regression Test**: `tests/test_api_security.py::test_xss_payload_in_pdf_is_escaped_in_snippet`.
 
-## Bug 4: Invalid worker command in `docker-compose.yml`
-### Symptoms
-- The `worker` service container would crash on startup with `rq-scheduler: command not found` / unrecognized flag errors
+### Fix 5: Missing CSRF protection and security headers
+- **Root Cause**: Session-authenticated state-changing endpoints lacked CSRF validation, `login_user()` did not clear prior session state (session fixation), and Flask responses lacked `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
+- **Files Modified**: `app/utils/auth.py`, `app/__init__.py`, `app/views.py`, `app/api/auth.py`, `app/config.py`, `static/js/app.js`, all HTML templates in `templates/`
+- **Fix**: Added session-bound `csrf_token` generation and constant-time validation (`hmac.compare_digest`) in `@app.before_request` for authenticated `/api/*` mutations (exempting read-only `/api/search/`). Added `session.clear()` in `login_user()`, `@app.after_request` security headers, `<meta name="csrf-token">` in templates, and automatic `X-CSRF-Token` injection in `static/js/app.js`.
+- **Regression Test**: `tests/test_api_security.py::test_csrf_enforced_on_authenticated_mutations`, `test_security_headers_present`.
 
-### Root Cause
-The `docker-compose.yml` specified the command as:
-```yaml
-command: python -m rq worker --with-scheduler high default low
-```
-Two issues:
-1. `--with-scheduler` requires the `rq-scheduler` package, which is **not** in `requirements.txt`
-2. `python -m rq worker` works for RQ 1.x but RQ 2.x recommends using the `rq worker` CLI command directly. Using `python -m rq worker` with RQ 2.x can lead to import module resolution issues.
+### Fix 6: Database connection cleanup, SQLite busy timeout, and rate-limiter pruning
+- **Root Cause**: `Database._teardown()` checked `if self._shared_conn is not None:` instead of `DATABASE_PATH == ":memory:"`, which could skip closing file-backed connections. `sqlite3.connect` also used the default 5s timeout. `_InMemoryRateLimiter` never pruned expired buckets.
+- **Files Modified**: `app/extensions.py`
+- **Fix**: Fixed `_teardown()` condition, set `timeout=30.0` and `PRAGMA busy_timeout=30000`, added `reset_memory_db()`, and added bucket pruning in `_InMemoryRateLimiter.check()`.
+- **Regression Test**: `tests/test_db_jobs_concurrency.py::test_sqlite_wal_and_foreign_keys_enabled`, `test_concurrent_reads_and_writes`.
 
-### Fix
-Changed the command to:
-```yaml
-command: rq worker high default low
-```
-This removes the `--with-scheduler` flag and uses the direct CLI entrypoint compatible with RQ 2.x.
+### Fix 7: Indexing stuck in `processing`, encrypted PDFs, and orphaned upload files
+- **Root Cause**: `index_file()` only caught `PDFExtractionError`, leaving `index_status='processing'` on DB/unexpected errors. Encrypted PDFs were not explicitly rejected. `save_uploaded_file()` could leave an orphaned file on disk if `FileRepository.create()` failed. `FileRepository.get_by_hash()` blocked permanent uploads if an identical temporary file existed.
+- **Files Modified**: `app/services/pdf_service.py`, `app/services/file_service.py`, `app/models/file_model.py`
+- **Fix**: Wrapped all of `index_file()` in `try/except` to record `index_status='failed'`. Added explicit `doc.needs_pass` / `reader.is_encrypted` checks. Unlinked disk file on DB insert failure. Scoped `get_by_hash()` to `is_temp = 0`.
+- **Regression Test**: `tests/test_pdf_and_search.py::test_corrupted_and_encrypted_pdfs_fail_cleanly`, `tests/test_db_jobs_concurrency.py::test_idempotent_reindexing_and_failure_status`, `test_temp_file_expiration_cleanup_and_perm_upload_not_blocked`.
 
-- **File:** `docker-compose.yml`
+### Fix 8: Searching temporary uploads from `/temp-upload` & category-wide error handling
+- **Root Cause**: `templates/search.html` only loaded permanent files (`all=1`) into `#fileSelect`, so clicking "Search This Document" on a temporary upload failed to select the file. `searchAcrossAllCategories()` also swallowed HTTP 400 syntax errors.
+- **Files Modified**: `app/api/files.py`, `templates/search.html`
+- **Fix**: Added `original_name`, `category_slug`, and `is_temp` to `GET /api/files/<id>/status`; updated `search.html` to fetch `/api/files/<id>/status` when `file_id` is not in `#fileSelect`, and surfaced 400 errors in `searchAcrossAllCategories()`.
 
----
+### Fix 9: Error response consistency and information leakage
+- **Root Cause**: `app/__init__.py` error handlers omitted `"success": False` and leaked `str(e)` on 400; `categories.py` leaked `OSError` in 500; `search_service.py` leaked raw SQLite FTS5 error messages.
+- **Files Modified**: `app/__init__.py`, `app/api/categories.py`, `app/services/search_service.py`, `app/api/search.py`
+- **Fix**: Standardized JSON error responses and replaced raw internal error strings with safe messages.
 
-## Bug 5: No thread safety in `Database` class (`extensions.py`)
-### Symptoms
-- Background task triggered by `after_upload` calls `Database.execute()` from a worker thread while the main Flask thread may also be executing queries
-- SQLite `:memory:` databases use a single shared connection, and concurrent writes from multiple threads cause `SQLITE_BUSY` / database-locked errors
-
-### Root Cause
-The `Database` class maintained a single shared in-memory connection (`_shared_conn`) and provided `execute()` / `transaction()` methods that were not protected by any lock. When the RQ worker thread attempted to update FTS index entries concurrently with Flask request handling, SQLite's threading model (which serializes writes per connection) would sometimes raise `sqlite3.OperationalError: database is locked`.
-
-### Fix
-Added a `threading.RLock` (reentrant lock) to the `Database` class, acquired around all public `execute()` and `transaction()` calls. A reentrant lock is used because these methods may call each other internally.
-
-- **File:** `app/extensions.py`
-
----
-
-## Bug 6: Rate limiter had no `reset()` method for test isolation
-### Symptoms
-- Tests that exercised rate-limited endpoints would fail when run as a suite, but pass individually
-- `429 Too Many Requests` errors appeared in test runs because the rate limiter state persisted across tests
-
-### Root Cause
-The `_InMemoryRateLimiter` class tracked request counts in a dict keyed by (endpoint, identifier) with the timestamps of recent requests. There was no mechanism to reset this state between tests. Since `pytest` tests share the same Flask app instance, rate limits accumulated across test functions.
-
-### Fix
-Added a `reset()` method to `_InMemoryRateLimiter` that clears all tracked history. The test `client()` fixture calls `ext.rate_limiter.reset()` during teardown.
-
-- **File:** `app/extensions.py:77-78`
-
----
-
-## Bug 7: Test content hash collisions caused duplicate-rejection across tests
-### Symptoms
-- Tests that created PDFs with identical text content (e.g., `"Installation procedure for the main engine component."`) would fail when run as a suite because the second test's file upload was rejected as a duplicate (409 Conflict)
-
-### Root Cause
-The content-based deduplication logic computes an SHA-256 hash of the PDF bytes. The `_minimal_pdf_bytes(text)` helper generates different PDF bytes for different `text` arguments. However, multiple test functions were using the **same** text string, producing identical PDF bytes and thus identical content hashes. The second test to upload would see the existing hash and reject the upload.
-
-### Fix
-Each test function now uses a **unique** text string for its PDF content. Category names were also made unique to prevent category slug conflicts.
-
-- **File:** `tests/test_core.py` (multiple locations)
-
----
-
-## Summary of all files modified
-
-| File | Change |
-|------|--------|
-| `wsgi.py` | Added `load_dotenv()` call |
-| `app/api/search.py` | Fixed `file_id` parsing with proper type conversion + validation |
-| `app/extensions.py` | Added `reset()` to `_InMemoryRateLimiter`; added `threading.RLock` to `Database` |
-| `docker/nginx.conf` | Uncommented `limit_req_zone $binary_remote_addr zone=login:10m rate=5r/m;` |
-| `docker-compose.yml` | Fixed worker command: `rq worker high default low` |
-| `tests/test_core.py` | Fixed content hash collisions with unique text per test |
+### Fix 10: Nginx `limit_req_zone` ordering, Docker Compose worker dependencies, and `.gitignore`
+- **Root Cause**: `docker/nginx.conf` defined `limit_req_zone` after `server {}` and omitted `Host`/`X-Forwarded-Proto` in `/api/auth/login`. `docker-compose.yml` worker lacked `service_healthy` condition and `pdf_logs` volume. `.gitignore` did not ignore `.env` or SQLite WAL files.
+- **Files Modified**: `docker/nginx.conf`, `docker-compose.yml`, `.gitignore`

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Delete Documents - PDF Search System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -194,11 +195,15 @@
                     <td style="text-align: right;">
                         <div style="display: inline-flex; gap: 8px;">
                             <a href="${serveUrl}" target="_blank" class="btn btn-secondary btn-sm" title="View PDF">👁️ View</a>
-                            <button class="btn btn-danger btn-sm" onclick="confirmDeleteFile(${file.id}, '${escapeHtml(docName)}')">🗑️ Delete</button>
+                            <button class="btn btn-danger btn-sm delete-file-btn" data-id="${file.id}" data-name="${escapeHtml(docName)}">🗑️ Delete</button>
                         </div>
                     </td>
                 `;
                 tbody.appendChild(tr);
+            });
+
+            tbody.querySelectorAll('.delete-file-btn').forEach(btn => {
+                btn.addEventListener('click', () => confirmDeleteFile(parseInt(btn.dataset.id, 10), btn.dataset.name));
             });
         }
 

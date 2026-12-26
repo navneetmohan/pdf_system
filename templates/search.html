@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Search Documents - PDF Search System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -136,7 +137,23 @@
             if (fileIdParam) {
                 document.getElementById('searchScope').value = 'file';
                 handleScopeChange();
-                document.getElementById('fileSelect').value = fileIdParam;
+                const fileSel = document.getElementById('fileSelect');
+                if (![...fileSel.options].some(o => String(o.value) === String(fileIdParam))) {
+                    try {
+                        const sRes = await fetch(`/api/files/${encodeURIComponent(fileIdParam)}/status`);
+                        if (sRes.ok) {
+                            const sData = await sRes.json();
+                            const opt = document.createElement('option');
+                            opt.value = sData.file_id;
+                            const labelPrefix = sData.is_temp ? 'Temp' : (sData.category_slug || 'General');
+                            opt.textContent = `${sData.original_name || 'File #' + sData.file_id} [${labelPrefix}] (${sData.index_status})`;
+                            fileSel.appendChild(opt);
+                        }
+                    } catch (e) {
+                        console.warn('Could not load file metadata for file_id=', fileIdParam, e);
+                    }
+                }
+                fileSel.value = fileIdParam;
             } else if (catIdParam) {
                 document.getElementById('categorySelect').value = catIdParam;
             }
@@ -296,13 +313,18 @@
                 return;
             }
 
-            const searchPromises = categories.map(cat => 
-                fetch('/api/search/category', {
+            const searchPromises = categories.map(async (cat) => {
+                const r = await fetch('/api/search/category', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ category_id: cat.id, query, page: 1, page_size: 50 })
-                }).then(r => r.ok ? r.json() : { results: [], total: 0 }).catch(() => ({ results: [], total: 0 }))
-            );
+                });
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok && r.status === 400) {
+                    throw new Error(d.error || 'Invalid search query syntax.');
+                }
+                return r.ok ? d : { results: [], total: 0 };
+            });
 
             const allResultsSets = await Promise.all(searchPromises);
             let combined = [];

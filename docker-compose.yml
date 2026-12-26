@@ -47,8 +47,10 @@ services:
     volumes:
       - pdf_storage:/app/storage
       - pdf_data:/app/data
+      - pdf_logs:/app/logs
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
     networks:
       - internal
 

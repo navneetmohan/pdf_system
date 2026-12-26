@@ -4,10 +4,12 @@ Stateless session approach: user_id and is_admin stored in signed Flask session 
 """
 from __future__ import annotations
 
+import hmac
 import logging
+import secrets
 from functools import wraps
 
-from flask import jsonify, request, session
+from flask import current_app, jsonify, request, session
 
 from ..models.user_model import UserRepository
 
@@ -22,12 +24,45 @@ def is_admin() -> bool:
     return bool(session.get("is_admin", False))
 
 
+def get_csrf_token() -> str:
+    """Return the current session's CSRF token, creating one if absent."""
+    token = session.get("csrf_token")
+    if not token:
+        token = secrets.token_hex(32)
+        session["csrf_token"] = token
+    return token
+
+
+def verify_csrf() -> bool:
+    """Validate CSRF token for session-authenticated state-changing requests."""
+    if not current_app.config.get("CSRF_ENABLED", True):
+        return True
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return True
+    # Only enforce CSRF when a session is authenticated
+    if not get_current_user_id():
+        return True
+
+    expected = session.get("csrf_token")
+    provided = request.headers.get("X-CSRF-Token") or request.form.get("csrf_token")
+    if not provided and request.is_json:
+        body = request.get_json(silent=True) or {}
+        if isinstance(body, dict):
+            provided = body.get("csrf_token")
+
+    if not expected or not provided or not isinstance(provided, str):
+        return False
+    return hmac.compare_digest(expected, provided)
+
+
 def login_user(user) -> None:
-    """Store user identity in session."""
+    """Store user identity in session (clears old session to prevent fixation)."""
+    session.clear()
     session.permanent = True
     session["user_id"] = user.id
     session["username"] = user.username
     session["is_admin"] = user.is_admin
+    session["csrf_token"] = secrets.token_hex(32)
     UserRepository.update_last_login(user.id)
     logger.info("User logged in: id=%s username=%s", user.id, user.username)
 

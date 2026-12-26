@@ -7,7 +7,7 @@ import logging
 from flask import Blueprint, request
 
 from ..models.user_model import UserRepository
-from ..utils.auth import is_admin, login_user, logout_user, get_current_user_id
+from ..utils.auth import is_admin, login_user, logout_user, get_current_user_id, get_csrf_token
 from ..utils.validation import validate_login, ValidationError
 from ..utils.responses import ok, error
 from ..extensions import limiter
@@ -43,7 +43,7 @@ def login():
 
     login_user(user)
     logger.info("Successful login: user_id=%s ip=%s", user.id, ip)
-    return ok({"user": user.to_dict()}, message="Login successful.")
+    return ok({"user": user.to_dict(), "csrf_token": get_csrf_token()}, message="Login successful.")
 
 
 @auth_bp.route("/logout", methods=["POST"])
@@ -65,4 +65,4 @@ def me():
         logout_user()
         return ok({"authenticated": False, "is_admin": False})
 
-    return ok({"authenticated": True, "user": user.to_dict()})
+    return ok({"authenticated": True, "user": user.to_dict(), "csrf_token": get_csrf_token()})

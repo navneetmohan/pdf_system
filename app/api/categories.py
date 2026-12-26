@@ -57,18 +57,18 @@ def delete_category(cat_id: int):
     if not cat:
         return error("Category not found.", status=404)
 
-    # Remove filesystem directory
+    deleted = CategoryRepository.delete(cat_id)
+    if not deleted:
+        return error("Category not found.", status=404)
+
+    # Remove filesystem directory after DB commit
     cat_dir = Path(current_app.config["UPLOAD_FOLDER"]) / cat.slug
     if cat_dir.exists():
         try:
             shutil.rmtree(cat_dir)
         except OSError as e:
             logger.error("Failed to delete category directory %s: %s", cat_dir, e)
-            return error(f"Filesystem error: {e}", status=500)
-
-    deleted = CategoryRepository.delete(cat_id)
-    if not deleted:
-        return error("Category not found.", status=404)
+            return error("Category deleted from database, but failed to clean up storage directory.", status=500)
 
     log_action("category.delete", resource=cat.slug)
     logger.info("Category deleted: id=%s name=%s", cat_id, cat.name)

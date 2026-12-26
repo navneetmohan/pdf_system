@@ -83,14 +83,21 @@ def extract_text_by_page(file_path: str) -> list[str]:
 def _extract_with_pymupdf(file_path: str) -> list[str]:
     """PyMuPDF extraction — better accuracy, handles complex layouts."""
     pages = []
+    doc = None
     try:
         doc = fitz.open(file_path)
+        if doc.needs_pass:
+            raise PDFExtractionError("PDF is password-protected and cannot be indexed.")
         for page in doc:
             text = page.get_text("text")  # plain text extraction
             pages.append(text or "")
-        doc.close()
+    except PDFExtractionError:
+        raise
     except Exception as e:
         raise PDFExtractionError(f"PyMuPDF extraction failed: {e}") from e
+    finally:
+        if doc is not None:
+            doc.close()
     return pages
 
 
@@ -100,9 +107,13 @@ def _extract_with_pypdf(file_path: str) -> list[str]:
     pages = []
     try:
         reader = PdfReader(file_path)
+        if reader.is_encrypted:
+            raise PDFExtractionError("PDF is password-protected and cannot be indexed.")
         for page in reader.pages:
             text = page.extract_text() or ""
             pages.append(text)
+    except PDFExtractionError:
+        raise
     except Exception as e:
         raise PDFExtractionError(f"pypdf extraction failed: {e}") from e
     return pages
@@ -141,26 +152,28 @@ def index_file(file_id: int, file_path: str, app_context=None) -> tuple[int, str
 
     try:
         pages = extract_text_by_page(file_path)
-    except PDFExtractionError as e:
-        FileRepository.update_index_status(file_id, "failed", error=str(e))
+        page_count = len(pages)
+
+        # Remove existing index entries (safe re-index)
+        with db.transaction():
+            db.execute("DELETE FROM file_index WHERE file_id = ?", (file_id,))
+            rows = [
+                (file_id, page_num + 1, text)
+                for page_num, text in enumerate(pages)
+                if text.strip()  # Skip blank pages
+            ]
+            if rows:
+                db.executemany(
+                    "INSERT INTO file_index (file_id, page_number, content) VALUES (?, ?, ?)",
+                    rows,
+                )
+
+        FileRepository.update_index_status(file_id, "indexed", page_count=page_count)
+        logger.info("Indexed file_id=%s pages=%s", file_id, page_count)
+        return page_count, "indexed"
+    except Exception as e:
+        try:
+            FileRepository.update_index_status(file_id, "failed", error=str(e))
+        except Exception:
+            logger.exception("Failed to record index failure for file_id=%s", file_id)
         raise
-
-    page_count = len(pages)
-
-    # Remove existing index entries (safe re-index)
-    with db.transaction():
-        db.execute("DELETE FROM file_index WHERE file_id = ?", (file_id,))
-        rows = [
-            (file_id, page_num + 1, text)
-            for page_num, text in enumerate(pages)
-            if text.strip()  # Skip blank pages
-        ]
-        if rows:
-            db.executemany(
-                "INSERT INTO file_index (file_id, page_number, content) VALUES (?, ?, ?)",
-                rows,
-            )
-
-    FileRepository.update_index_status(file_id, "indexed", page_count=page_count)
-    logger.info("Indexed file_id=%s pages=%s", file_id, page_count)
-    return page_count, "indexed"

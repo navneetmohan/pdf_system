@@ -122,9 +122,9 @@ class FileRepository:
 
     @staticmethod
     def get_by_hash(file_hash: str) -> Optional[File]:
-        """Detect duplicate uploads by content hash."""
+        """Detect duplicate permanent uploads by content hash."""
         row = db.execute(
-            "SELECT f.*, c.slug as category_slug FROM files f LEFT JOIN categories c ON c.id = f.category_id WHERE f.file_hash = ? LIMIT 1",
+            "SELECT f.*, c.slug as category_slug FROM files f LEFT JOIN categories c ON c.id = f.category_id WHERE f.file_hash = ? AND f.is_temp = 0 LIMIT 1",
             (file_hash,),
         ).fetchone()
         return File.from_row(row) if row else None

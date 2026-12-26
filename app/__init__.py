@@ -4,9 +4,10 @@ Production-grade Flask application with SQLite FTS5, background jobs, and securi
 """
 import logging
 import os
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from .config import Config
 from .extensions import db, limiter
+from .utils.auth import verify_csrf
 from .utils.logging_config import configure_logging
 
 
@@ -52,7 +53,8 @@ def create_app(config_object: Config = None) -> Flask:
     app.register_blueprint(categories_bp, url_prefix="/api/categories")
     app.register_blueprint(views_bp)
 
-    # Global error handlers
+    # Global error handlers and security middleware
+    _register_security_hooks(app)
     _register_error_handlers(app)
 
     logger = logging.getLogger(__name__)
@@ -61,33 +63,53 @@ def create_app(config_object: Config = None) -> Flask:
     return app
 
 
+def _register_security_hooks(app: Flask):
+    @app.before_request
+    def _csrf_protect():
+        # Protect state-changing API endpoints when a session is authenticated;
+        # read-only search POST endpoints are exempt.
+        if (
+            request.path.startswith("/api/")
+            and not request.path.startswith("/api/search/")
+            and not verify_csrf()
+        ):
+            return jsonify({"success": False, "error": "Invalid or missing CSRF token."}), 403
+
+    @app.after_request
+    def _security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
+
 def _register_error_handlers(app: Flask):
     @app.errorhandler(400)
     def bad_request(e):
-        return jsonify({"error": "Bad request", "message": str(e)}), 400
+        return jsonify({"success": False, "error": "Bad request."}), 400
 
     @app.errorhandler(401)
     def unauthorized(e):
-        return jsonify({"error": "Unauthorized"}), 401
+        return jsonify({"success": False, "error": "Unauthorized."}), 401
 
     @app.errorhandler(403)
     def forbidden(e):
-        return jsonify({"error": "Forbidden"}), 403
+        return jsonify({"success": False, "error": "Forbidden."}), 403
 
     @app.errorhandler(404)
     def not_found(e):
-        return jsonify({"error": "Not found"}), 404
+        return jsonify({"success": False, "error": "Not found."}), 404
 
     @app.errorhandler(413)
     def too_large(e):
-        return jsonify({"error": "File too large"}), 413
+        return jsonify({"success": False, "error": "File too large."}), 413
 
     @app.errorhandler(429)
     def rate_limit(e):
-        return jsonify({"error": "Rate limit exceeded", "message": str(e.description)}), 429
+        return jsonify({"success": False, "error": "Rate limit exceeded."}), 429
 
     @app.errorhandler(500)
     def internal_error(e):
         logger = logging.getLogger(__name__)
         logger.exception("Internal server error")
-        return jsonify({"error": "Internal server error"}), 500
+        return jsonify({"success": False, "error": "Internal server error."}), 500

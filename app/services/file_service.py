@@ -105,16 +105,24 @@ def save_uploaded_file(
         lifetime = current_app.config["TEMP_FILE_LIFETIME"]
         expires_at = (datetime.now(timezone.utc) + lifetime).isoformat()
 
-    db_file = FileRepository.create(
-        filename=stored_filename,
-        original_name=original_name,
-        category_id=category_id,
-        is_temp=is_temp,
-        file_hash=file_hash,
-        file_size=len(raw),
-        expires_at=expires_at,
-        uploaded_by=uploaded_by,
-    )
+    try:
+        db_file = FileRepository.create(
+            filename=stored_filename,
+            original_name=original_name,
+            category_id=category_id,
+            is_temp=is_temp,
+            file_hash=file_hash,
+            file_size=len(raw),
+            expires_at=expires_at,
+            uploaded_by=uploaded_by,
+        )
+    except Exception as e:
+        # Clean up orphaned file on disk if DB insert fails
+        try:
+            file_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise FileServiceError(f"Failed to record file metadata: {e}") from e
 
     # ── Enqueue indexing ───────────────────────────────────────────────────────
     enqueue_index_job(db_file.id, str(file_path))

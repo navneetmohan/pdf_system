@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Document Library - PDF Search System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -215,11 +216,15 @@
                         <div style="display: inline-flex; gap: 6px;">
                             <a href="${searchUrl}" class="btn btn-secondary btn-sm" title="Search within this PDF">🔍 Search</a>
                             <a href="${serveUrl}" target="_blank" class="btn btn-secondary btn-sm" title="Open or download PDF">👁️ View</a>
-                            ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="deleteDoc(${file.id}, '${escapeHtml(file.original_name || file.filename)}')">🗑️</button>` : ''}
+                            ${isAdmin ? `<button class="btn btn-danger btn-sm delete-doc-btn" data-id="${file.id}" data-name="${escapeHtml(file.original_name || file.filename)}">🗑️</button>` : ''}
                         </div>
                     </td>
                 `;
                 tbody.appendChild(tr);
+            });
+
+            tbody.querySelectorAll('.delete-doc-btn').forEach(btn => {
+                btn.addEventListener('click', () => deleteDoc(parseInt(btn.dataset.id, 10), btn.dataset.name));
             });
         }
 

@@ -240,6 +240,19 @@ pdf_system/
 - Redis (optional — required for async indexing in production)
 - libmupdf-dev (optional — required for PyMuPDF; pypdf works without it)
 
+### Running Tests
+
+```bash
+# Run the full automated test suite
+pytest tests/ -v
+```
+
+### Security & CSRF Notes
+
+- All configuration and secrets (`SECRET_KEY`, `ADMIN_PASSWORD`) must be provided via environment variables or a local untracked `.env` file (copy `.env.example` to `.env`). Never commit `.env` to version control.
+- Authenticated state-changing API endpoints (`POST`, `DELETE` under `/api/auth/logout`, `/api/categories`, `/api/files`) validate a session-bound `X-CSRF-Token` header (automatically attached by `static/js/app.js` from `<meta name="csrf-token">`). Read-only search endpoints (`/api/search/*`) do not require a CSRF token.
+- Search snippets from SQLite FTS5 are HTML-escaped on the server while preserving `<mark>` highlight tags.
+
 ### Local Development
 
 ```bash

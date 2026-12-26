@@ -25,6 +25,8 @@ env/
 
 # Database (SQLite)
 data/*.db
+data/*.db-wal
+data/*.db-shm
 data/*.sqlite
 
 # Logs
@@ -33,14 +35,19 @@ logs/
 
 # Uploads & Cache
 storage/uploads/*
+storage/temp/*
 storage/cache/*
 !storage/uploads/.gitkeep
+!storage/temp/.gitkeep
 !storage/cache/.gitkeep
 
 # Docker
 docker-compose.override.yml
 
 # Environment / Secrets
+.env
+.env.*
+!.env.example
 key.py
 *.key
 *.pem

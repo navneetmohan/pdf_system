@@ -36,6 +36,10 @@ class _InMemoryRateLimiter:
         import time
         now = time.time()
         with self._lock:
+            if len(self._buckets) > 1000:
+                expired = [k for k, v in self._buckets.items() if now > v["reset_at"]]
+                for k in expired:
+                    del self._buckets[k]
             bucket = self._buckets.get(key, {"count": 0, "reset_at": now + window_seconds})
             if now > bucket["reset_at"]:
                 bucket = {"count": 0, "reset_at": now + window_seconds}
@@ -71,11 +75,21 @@ class Database:
         app.teardown_appcontext(self._teardown)
 
     def _teardown(self, exception):
-        if self._shared_conn is not None:
+        if current_app.config.get("DATABASE_PATH") == ":memory:":
             return  # Never close shared in-memory connection
         conn = g.pop("_db_conn", None)
         if conn is not None:
             conn.close()
+
+    def reset_memory_db(self):
+        """Close and reset shared in-memory connection (for isolated tests)."""
+        with self._lock:
+            if self._shared_conn is not None:
+                try:
+                    self._shared_conn.close()
+                except Exception:
+                    pass
+                self._shared_conn = None
 
     def _get_connection(self) -> sqlite3.Connection:
         db_path = current_app.config["DATABASE_PATH"]
@@ -93,10 +107,15 @@ class Database:
 
     @staticmethod
     def _make_connection(db_path: str) -> sqlite3.Connection:
-        conn = sqlite3.connect(db_path, detect_types=sqlite3.PARSE_DECLTYPES,
-                               check_same_thread=False)
+        conn = sqlite3.connect(
+            db_path,
+            detect_types=sqlite3.PARSE_DECLTYPES,
+            check_same_thread=False,
+            timeout=30.0,
+        )
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=30000")
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("PRAGMA synchronous=NORMAL")
         conn.execute("PRAGMA cache_size=-32000")  # 32 MB cache

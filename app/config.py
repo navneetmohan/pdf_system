@@ -5,6 +5,7 @@ No credentials are hardcoded here. Startup fails fast if required env vars are m
 """
 import os
 import secrets
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 
@@ -22,10 +23,11 @@ class Config:
     # SECRET_KEY is mandatory. Refuse to start without it.
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")
 
-    # ── Session ────────────────────────────────────────────────────────────────
+    # ── Session & CSRF ─────────────────────────────────────────────────────────
     SESSION_COOKIE_SECURE: bool = os.getenv("SESSION_COOKIE_SECURE", "1") == "1"
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "Lax"
+    CSRF_ENABLED: bool = os.getenv("CSRF_ENABLED", "1") == "1"
     PERMANENT_SESSION_LIFETIME: timedelta = timedelta(
         seconds=int(os.getenv("SESSION_LIFETIME_SECONDS", "1800"))
     )
@@ -46,7 +48,7 @@ class Config:
     )
 
     # ── Admin ──────────────────────────────────────────────────────────────────
-    # Passwords are stored as bcrypt hashes in the DB.
+    # Passwords are stored as PBKDF2-SHA256 hashes in the DB.
     # On first run, seed admin from these env vars (never store plaintext).
     ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "")
     ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")  # Plaintext only at seed time
@@ -68,6 +70,28 @@ class Config:
     # ── Pagination ─────────────────────────────────────────────────────────────
     DEFAULT_PAGE_SIZE: int = int(os.getenv("DEFAULT_PAGE_SIZE", "20"))
     MAX_PAGE_SIZE: int = 100
+
+    def __init__(self):
+        """Refresh environment-backed settings at instantiation time."""
+        if type(self) is Config:
+            self.ENV = os.getenv("FLASK_ENV", self.ENV)
+            self.DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"
+            self.SECRET_KEY = os.getenv("SECRET_KEY", "")
+            self.SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "1") == "1"
+            self.CSRF_ENABLED = os.getenv("CSRF_ENABLED", "1") == "1"
+            self.DATABASE_PATH = os.getenv("DATABASE_PATH", "data/pdf_system.db")
+            self.UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "storage/uploads")
+            self.TEMP_UPLOAD_FOLDER = os.getenv("TEMP_UPLOAD_FOLDER", "storage/temp")
+            self.PDF_CACHE_FOLDER = os.getenv("PDF_CACHE_FOLDER", "storage/cache")
+            self.MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_BYTES", str(32 * 1024 * 1024)))
+            self.ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "")
+            self.ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+            self.LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+            self.LOG_FILE = os.getenv("LOG_FILE", "logs/app.log")
+            self.LOG_JSON = os.getenv("LOG_JSON", "1") == "1"
+            self.REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+            self.JOB_TIMEOUT = int(os.getenv("JOB_TIMEOUT_SECONDS", "300"))
+            self.DEFAULT_PAGE_SIZE = int(os.getenv("DEFAULT_PAGE_SIZE", "20"))
 
     def validate(self) -> None:
         """Fail fast on missing critical config. Call at startup."""
@@ -110,10 +134,11 @@ class TestingConfig(Config):
     DEBUG = True
     DATABASE_PATH = ":memory:"
     SESSION_COOKIE_SECURE = False
+    CSRF_ENABLED = False
     SECRET_KEY = "test-secret-key-not-for-production"
-    UPLOAD_FOLDER = "/tmp/test_uploads"
-    TEMP_UPLOAD_FOLDER = "/tmp/test_temp"
-    PDF_CACHE_FOLDER = "/tmp/test_cache"
+    UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "pdf_system_test_uploads")
+    TEMP_UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "pdf_system_test_temp")
+    PDF_CACHE_FOLDER = os.path.join(tempfile.gettempdir(), "pdf_system_test_cache")
 
     def validate(self) -> None:
         pass  # Skip validation in tests

@@ -81,7 +81,7 @@ def search_category():
     POST /api/search/category
     Body: { "category_id": int, "query": str, "page": int, "page_size": int }
     """
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True) or request.form.to_dict()
 
     try:
         params = validate_search_request(body)
@@ -90,7 +90,7 @@ def search_category():
 
     try:
         category_id = int(body.get("category_id"))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, AttributeError):
         return error("category_id must be an integer.")
 
     cat = CategoryRepository.get_by_id(category_id)
