@@ -2,15 +2,15 @@
 {% block title %}Upload PDF — PDF Search{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Upload PDF</h1>
-        <p class="page-subtitle">Add a permanent document to a category and index it for full-text search.</p>
+<div class="upload-shell">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Upload PDF</h1>
+            <p class="page-subtitle">Add a permanent document to a category and index it for full-text search.</p>
+        </div>
+        <a href="{{ url_for('views.admin_page') }}" class="btn btn-secondary btn-sm">Back to Administration</a>
     </div>
-    <a href="{{ url_for('views.admin_page') }}" class="btn btn-secondary btn-sm">Back to Administration</a>
-</div>
 
-<div style="max-width: 640px;">
     <div id="uploadCard" class="card">
         <form id="uploadForm">
             <div class="form-group">
