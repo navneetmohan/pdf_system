@@ -1,64 +1,16 @@
 /**
- * Shared utility helpers for PDF Search & Management System
+ * Shared frontend utilities for PDF Search & Management System
  */
 
-function showToast(message, type = 'info', duration = 4000) {
-  let container = document.getElementById('toast-container');
-  if (!container) {
-    container = document.createElement('div');
-    container.id = 'toast-container';
-    container.className = 'toast-container';
-    document.body.appendChild(container);
-  }
-
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-
-  let icon = 'ℹ️';
-  if (type === 'success') icon = '✅';
-  if (type === 'error') icon = '⚠️';
-
-  const iconSpan = document.createElement('span');
-  iconSpan.textContent = icon;
-  const msgSpan = document.createElement('span');
-  msgSpan.textContent = message;
-  toast.appendChild(iconSpan);
-  toast.appendChild(document.createTextNode(' '));
-  toast.appendChild(msgSpan);
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateX(100%)';
-    setTimeout(() => toast.remove(), 300);
-  }, duration);
-}
-
-function formatBytes(bytes, decimals = 1) {
-  if (!bytes || bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-}
-
-function formatDate(isoStr) {
-  if (!isoStr) return '—';
-  try {
-    const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return isoStr;
-    return d.toLocaleDateString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  } catch (e) {
-    return isoStr;
-  }
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/[&<>'"]/g, (tag) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;',
+  }[tag] || tag));
 }
 
 function getCsrfToken() {
@@ -87,19 +39,197 @@ function getCsrfToken() {
   };
 })();
 
+function _toastIconSvg(type) {
+  if (type === 'success') {
+    return '<svg class="icon" style="color:var(--success)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+  }
+  if (type === 'error') {
+    return '<svg class="icon" style="color:var(--error)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+  }
+  return '<svg class="icon" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+}
+
+function showToast(message, type = 'info', duration = 4000) {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    container.setAttribute('aria-live', 'polite');
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.setAttribute('role', 'status');
+
+  const iconWrap = document.createElement('span');
+  iconWrap.innerHTML = _toastIconSvg(type);
+
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = message;
+
+  toast.appendChild(iconWrap);
+  toast.appendChild(msgSpan);
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.transition = 'opacity 180ms ease, transform 180ms ease';
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(6px)';
+    setTimeout(() => toast.remove(), 200);
+  }, duration);
+}
+
+function formatBytes(bytes, decimals = 1) {
+  if (!bytes || bytes === 0) return '0 B';
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  const sizes = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+}
+
+function formatDate(isoStr) {
+  if (!isoStr) return '—';
+  try {
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr;
+    return d.toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  } catch (e) {
+    return isoStr;
+  }
+}
+
+function renderStatusBadge(status, isTemp = false) {
+  const safe = escapeHtml(status || 'pending');
+  let cls = 'badge-neutral';
+  let label = safe;
+  if (status === 'indexed') {
+    cls = 'badge-indexed';
+    label = 'Indexed';
+  } else if (status === 'processing') {
+    cls = 'badge-processing';
+    label = 'Processing';
+  } else if (status === 'pending') {
+    cls = 'badge-pending';
+    label = 'Uploaded';
+  } else if (status === 'failed') {
+    cls = 'badge-failed';
+    label = 'Failed';
+  }
+  let html = `<span class="badge ${cls}"><span class="badge-dot"></span>${label}</span>`;
+  if (isTemp) {
+    html += ` <span class="badge badge-neutral">Temp</span>`;
+  }
+  return html;
+}
+
+/**
+ * Reusable accessible confirmation dialog using native <dialog>.
+ */
+function confirmAction({
+  title = 'Confirm action',
+  message = 'Are you sure you want to proceed?',
+  confirmLabel = 'Confirm',
+  dangerous = true,
+} = {}) {
+  const dialog = document.getElementById('confirmModal');
+  if (!dialog || typeof dialog.showModal !== 'function') {
+    return Promise.resolve(window.confirm(message));
+  }
+
+  document.getElementById('confirmModalTitle').textContent = title;
+  document.getElementById('confirmModalBody').textContent = message;
+
+  const confirmBtn = document.getElementById('confirmModalOk');
+  const cancelBtn = document.getElementById('confirmModalCancel');
+  confirmBtn.textContent = confirmLabel;
+  confirmBtn.className = dangerous ? 'btn btn-danger-solid btn-sm' : 'btn btn-primary btn-sm';
+
+  return new Promise((resolve) => {
+    const cleanup = (result) => {
+      confirmBtn.removeEventListener('click', onConfirm);
+      cancelBtn.removeEventListener('click', onCancel);
+      dialog.removeEventListener('cancel', onCancel);
+      if (dialog.open) dialog.close();
+      resolve(result);
+    };
+    const onConfirm = () => cleanup(true);
+    const onCancel = (e) => {
+      if (e && e.type === 'cancel') e.preventDefault();
+      cleanup(false);
+    };
+
+    confirmBtn.addEventListener('click', onConfirm);
+    cancelBtn.addEventListener('click', onCancel);
+    dialog.addEventListener('cancel', onCancel);
+    dialog.showModal();
+  });
+}
+
 async function logout() {
   try {
-    const resp = await fetch('/api/auth/logout', {
+    await fetch('/api/auth/logout', {
       method: 'POST',
       credentials: 'same-origin',
     });
-    if (!resp.ok) {
-      const data = await resp.json().catch(() => ({}));
-      console.warn('Logout returned non-OK:', data?.error || resp.status);
-    }
   } catch (err) {
     console.error('Logout request failed:', err);
   } finally {
     window.location.href = '/';
   }
 }
+
+// Navigation dropdowns, mobile drawer, and "/" search shortcut
+document.addEventListener('DOMContentLoaded', () => {
+  const accountBtn = document.getElementById('accountMenuBtn');
+  const accountPanel = document.getElementById('accountDropdown');
+  if (accountBtn && accountPanel) {
+    accountBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = accountPanel.classList.toggle('open');
+      accountBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+    document.addEventListener('click', (e) => {
+      if (!accountPanel.contains(e.target) && e.target !== accountBtn) {
+        accountPanel.classList.remove('open');
+        accountBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && accountPanel.classList.contains('open')) {
+        accountPanel.classList.remove('open');
+        accountBtn.setAttribute('aria-expanded', 'false');
+        accountBtn.focus();
+      }
+    });
+  }
+
+  const mobileBtn = document.getElementById('mobileMenuBtn');
+  const mobileDrawer = document.getElementById('mobileDrawer');
+  if (mobileBtn && mobileDrawer) {
+    mobileBtn.addEventListener('click', () => {
+      const open = mobileDrawer.classList.toggle('open');
+      mobileBtn.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  // "/" keyboard shortcut to focus primary search input if not already typing
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || document.activeElement?.isContentEditable) {
+      return;
+    }
+    const target = document.getElementById('quickQuery') || document.getElementById('query');
+    if (target) {
+      e.preventDefault();
+      target.focus();
+    }
+  });
+});

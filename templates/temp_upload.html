@@ -1,296 +1,262 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>Temporary Upload - PDF Search System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <header class="header-section">
-            <div>
-                <h1>⏱️ Temporary PDF Upload</h1>
-                <p class="subtitle">Quickly upload and search any document without signing in. Files are automatically purged after 14 hours.</p>
-            </div>
-            {% if current_user_id %}
-            <div class="user-badge">
-                👤 <span>{{ current_username }}</span>
-                {% if current_user_is_admin %}
-                <span class="admin-pill">Admin</span>
-                {% endif %}
-            </div>
-            {% endif %}
-        </header>
+{% extends "base.html" %}
+{% block title %}Temporary Upload — PDF Search{% endblock %}
 
-        <nav class="app-nav">
-            <div class="nav-links">
-                <a href="{{ url_for('views.index') }}">🏠 Home</a>
-                <a href="{{ url_for('views.search_page') }}">🔍 Search</a>
-                <a href="{{ url_for('views.select_page') }}">📚 Browse Files</a>
-                <a href="{{ url_for('views.temp_upload_page') }}" class="active">⏱️ Temp Upload</a>
-                {% if current_user_is_admin %}
-                <a href="{{ url_for('views.admin_page') }}">⚙️ Admin</a>
-                <a href="{{ url_for('views.upload_page') }}">⬆️ Upload</a>
-                <a href="{{ url_for('views.delete_page') }}">🗑️ Delete</a>
-                {% endif %}
-            </div>
-            <div class="nav-user">
-                {% if current_user_id %}
-                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
-                {% else %}
-                <a href="{{ url_for('views.login_page') }}" class="btn btn-primary btn-sm">Login</a>
-                {% endif %}
-            </div>
-        </nav>
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Search a PDF instantly.</h1>
+        <p class="page-subtitle">Upload a document to extract and search its contents without permanently adding it to the document library.</p>
+    </div>
+</div>
 
-        <!-- Temporary Feature Information Banner -->
-        <div class="card" style="background: #fdf4ff; border-color: #f0abfc; margin-bottom: 24px;">
-            <div style="display: flex; gap: 14px; align-items: flex-start;">
-                <span style="font-size: 24px;">💡</span>
-                <div>
-                    <h3 style="color: #86198f; font-size: 16px; margin-bottom: 4px;">Public Quick Search Mode</h3>
-                    <p style="color: #701a75; font-size: 13.5px; margin-bottom: 0;">
-                        Upload any PDF up to 32 MB for instant FTS5 indexing. No account required. All temporary files are strictly sandboxed and permanently removed from disk and database after 14 hours.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Upload Form Card -->
-        <div id="uploadCard" class="card" style="max-width: 680px; margin: 0 auto;">
-            <form id="tempUploadForm">
-                <div class="form-group">
-                    <label>Select PDF File *</label>
-                    <div id="dropzone" class="dropzone">
-                        <input type="file" id="pdfInput" name="pdf" accept=".pdf" style="display: none;" required>
-                        <div class="dropzone-icon">⚡</div>
-                        <div class="dropzone-title">Drag & drop your temporary PDF here</div>
-                        <div class="dropzone-sub">or click to browse from your computer (Max: 32 MB)</div>
+<div style="max-width: 640px;">
+    <div id="uploadCard" class="card">
+        <form id="tempUploadForm">
+            <div class="form-group">
+                <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop your PDF here or browse files">
+                    <input type="file" id="pdfInput" name="pdf" accept=".pdf,application/pdf" style="display: none;" required>
+                    <div class="dropzone-icon" aria-hidden="true">
+                        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                     </div>
-
-                    <!-- Selected File Banner -->
-                    <div id="fileChosenBanner" class="file-chosen-banner">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <span style="font-size: 20px;">📄</span>
-                            <div>
-                                <strong id="chosenFileName">filename.pdf</strong>
-                                <span id="chosenFileSize" style="color: var(--text-muted); font-size: 13px; margin-left: 8px;">(1.2 MB)</span>
-                            </div>
-                        </div>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="clearSelectedFile()">Remove</button>
-                    </div>
+                    <div class="dropzone-title">Drop your PDF here.</div>
+                    <div class="dropzone-sub">or browse files · PDF only · Max {{ max_upload_mb }} MB</div>
                 </div>
 
-                <button type="submit" id="submitBtn" class="btn btn-primary btn-block" style="margin-top: 20px;">
-                    <span id="submitBtnText">Upload & Analyze Document</span>
-                </button>
-            </form>
-        </div>
+                <div id="fileChosenBanner" class="file-selected-row">
+                    <div>
+                        <strong id="chosenFileName" style="font-size: 13.5px;"></strong>
+                        <span id="chosenFileSize" style="font-size: 12.5px; color: var(--text-secondary); margin-left: 6px;"></span>
+                    </div>
+                    <button type="button" id="removeFileBtn" class="btn btn-ghost btn-sm">Remove</button>
+                </div>
 
-        <!-- Live Indexing Progress Tracker Card -->
-        <div id="statusCard" class="card" style="display: none; max-width: 680px; margin: 24px auto; text-align: center; padding: 36px 24px;">
-            <div id="statusSpinner" class="spinner" style="width: 44px; height: 44px; margin-bottom: 16px; color: var(--primary);"></div>
-            <div id="statusIcon" style="display: none; font-size: 48px; margin-bottom: 12px;">✅</div>
-            
-            <h2 id="statusHeading">Indexing Document...</h2>
-            <p id="statusDetails" style="color: var(--text-muted); margin-bottom: 24px;">
-                Extracting text and building full-text search index entries...
-            </p>
-
-            <div id="statusActions" style="display: none; justify-content: center; gap: 12px; flex-wrap: wrap;">
-                <a id="searchFileBtn" href="#" class="btn btn-primary">🔍 Search This Document</a>
-                <a id="viewFileBtn" href="#" target="_blank" class="btn btn-secondary">👁️ View PDF</a>
-                <button type="button" class="btn btn-secondary" onclick="resetUploadForm()">Upload Another</button>
+                <div id="uploadProgressWrap" style="display: none; margin-top: 12px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-secondary);">
+                        <span>Uploading...</span>
+                        <span id="uploadProgressPct">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div id="uploadProgressBar" class="progress-fill"></div>
+                    </div>
+                </div>
             </div>
-        </div>
+
+            <div id="uploadErrorAlert" class="alert alert-error" role="alert" style="display: none; margin-bottom: 16px;"></div>
+
+            <button type="submit" id="submitBtn" class="btn btn-primary btn-block">Upload &amp; Index PDF</button>
+        </form>
+
+        <p class="input-hint" style="margin-top: 14px;">
+            Temporary files are automatically removed after {{ temp_retention_hours }} hours.
+        </p>
     </div>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-    <script>
-        let pollInterval = null;
-        let activeFileId = null;
+    <div id="statusCard" class="state-box" style="display: none;">
+        <div id="statusSpinner" class="spinner" style="color: var(--accent); margin-bottom: 12px;"></div>
+        <h2 id="statusHeading" class="state-title">Processing document...</h2>
+        <p id="statusDetails" class="state-desc">Extracting text and building the full-text search index.</p>
+        <p id="expiryNote" class="input-hint" style="margin-top: 10px; display: none;"></p>
 
-        function setupDropzone() {
-            const dropzone = document.getElementById('dropzone');
-            const pdfInput = document.getElementById('pdfInput');
+        <div id="statusActions" style="display: none; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
+            <a id="searchFileBtn" href="#" class="btn btn-primary btn-sm">Search This Document</a>
+            <a id="viewFileBtn" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open PDF</a>
+            <button type="button" id="uploadAnotherBtn" class="btn btn-ghost btn-sm">Upload Another</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
 
-            dropzone.addEventListener('click', () => pdfInput.click());
+{% block scripts %}
+<script>
+const MAX_BYTES = {{ max_upload_bytes }};
+const MAX_MB = {{ max_upload_mb }};
+let pollInterval = null;
 
-            dropzone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropzone.classList.add('dragover');
-            });
+const dropzone = document.getElementById('dropzone');
+const pdfInput = document.getElementById('pdfInput');
+const banner = document.getElementById('fileChosenBanner');
+const errorAlert = document.getElementById('uploadErrorAlert');
+const submitBtn = document.getElementById('submitBtn');
 
-            dropzone.addEventListener('dragleave', () => {
-                dropzone.classList.remove('dragover');
-            });
+dropzone.addEventListener('click', () => pdfInput.click());
+dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        pdfInput.click();
+    }
+});
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        pdfInput.files = e.dataTransfer.files;
+        handleSelection();
+    }
+});
+pdfInput.addEventListener('change', handleSelection);
+document.getElementById('removeFileBtn').addEventListener('click', clearSelection);
+document.getElementById('uploadAnotherBtn').addEventListener('click', resetForm);
 
-            dropzone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                dropzone.classList.remove('dragover');
-                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                    pdfInput.files = e.dataTransfer.files;
-                    handleFileSelection();
-                }
-            });
+function showError(msg) {
+    errorAlert.textContent = msg;
+    errorAlert.style.display = 'flex';
+}
 
-            pdfInput.addEventListener('change', handleFileSelection);
+function hideError() {
+    errorAlert.style.display = 'none';
+}
+
+function handleSelection() {
+    hideError();
+    const file = pdfInput.files[0];
+    if (!file) return;
+
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+        showError('Only PDF files are supported.');
+        clearSelection(false);
+        return;
+    }
+    if (file.size === 0) {
+        showError('The selected file is empty.');
+        clearSelection(false);
+        return;
+    }
+    if (file.size > MAX_BYTES) {
+        showError(`File size exceeds the ${MAX_MB} MB limit.`);
+        clearSelection(false);
+        return;
+    }
+
+    dropzone.style.display = 'none';
+    document.getElementById('chosenFileName').textContent = file.name;
+    document.getElementById('chosenFileSize').textContent = `(${formatBytes(file.size)})`;
+    banner.style.display = 'flex';
+}
+
+function clearSelection(clearErr = true) {
+    if (clearErr) hideError();
+    pdfInput.value = '';
+    banner.style.display = 'none';
+    dropzone.style.display = 'block';
+}
+
+document.getElementById('tempUploadForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    hideError();
+
+    const file = pdfInput.files[0];
+    if (!file) {
+        showError('Please select a PDF file first.');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('pdf', file);
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Uploading...';
+    const progressWrap = document.getElementById('uploadProgressWrap');
+    const progressBar = document.getElementById('uploadProgressBar');
+    const progressPct = document.getElementById('uploadProgressPct');
+    progressWrap.style.display = 'block';
+    progressBar.style.width = '0%';
+    progressPct.textContent = '0%';
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/files/temp-upload', true);
+    const token = getCsrfToken();
+    if (token) xhr.setRequestHeader('X-CSRF-Token', token);
+
+    xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable) {
+            const pct = Math.round((ev.loaded / ev.total) * 100);
+            progressBar.style.width = `${pct}%`;
+            progressPct.textContent = `${pct}%`;
         }
+    };
 
-        function handleFileSelection() {
-            const pdfInput = document.getElementById('pdfInput');
-            const file = pdfInput.files[0];
-            if (!file) return;
+    xhr.onload = () => {
+        let data = {};
+        try { data = JSON.parse(xhr.responseText); } catch (_) {}
 
-            if (!file.name.toLowerCase().endsWith('.pdf')) {
-                showToast('Please select a valid PDF file.', 'error');
-                clearSelectedFile();
-                return;
+        if (xhr.status === 201 && data.file) {
+            showToast('Document uploaded. Indexing in progress.', 'info');
+            startPolling(data.file.id, data.file.original_name, data.file.expires_at);
+        } else {
+            showError(data.error || 'Unable to upload document.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Upload & Index PDF';
+            progressWrap.style.display = 'none';
+        }
+    };
+
+    xhr.onerror = () => {
+        showError('Network error during upload.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Upload & Index PDF';
+        progressWrap.style.display = 'none';
+    };
+
+    xhr.send(formData);
+});
+
+function startPolling(fileId, name, expiresAt) {
+    document.getElementById('uploadCard').style.display = 'none';
+    const statusCard = document.getElementById('statusCard');
+    statusCard.style.display = 'block';
+    document.getElementById('statusSpinner').style.display = 'inline-block';
+    document.getElementById('statusHeading').textContent = `Indexing "${name}"...`;
+    document.getElementById('statusDetails').textContent = 'Extracting text and preparing full-text search index.';
+    document.getElementById('statusActions').style.display = 'none';
+
+    if (expiresAt) {
+        const expEl = document.getElementById('expiryNote');
+        expEl.textContent = `Expires at ${formatDate(expiresAt)} ({{ temp_retention_hours }}h retention).`;
+        expEl.style.display = 'block';
+    }
+
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(async () => {
+        try {
+            const res = await fetch(`/api/files/${fileId}/status`);
+            if (!res.ok) return;
+            const st = await res.json();
+            if (st.index_status === 'indexed') {
+                clearInterval(pollInterval);
+                document.getElementById('statusSpinner').style.display = 'none';
+                document.getElementById('statusHeading').textContent = 'Ready to search';
+                document.getElementById('statusDetails').textContent = `"${name}" (${st.page_count || 1} pages) is indexed and ready.`;
+                document.getElementById('searchFileBtn').href = `/search?file_id=${fileId}`;
+                document.getElementById('searchFileBtn').style.display = 'inline-flex';
+                document.getElementById('viewFileBtn').href = `/api/files/${fileId}/serve`;
+                document.getElementById('viewFileBtn').style.display = 'inline-flex';
+                document.getElementById('statusActions').style.display = 'flex';
+                showToast('Document indexed successfully.', 'success');
+            } else if (st.index_status === 'failed') {
+                clearInterval(pollInterval);
+                document.getElementById('statusSpinner').style.display = 'none';
+                document.getElementById('statusHeading').textContent = 'Indexing failed';
+                document.getElementById('statusDetails').textContent = st.index_error || 'The PDF could not be parsed.';
+                document.getElementById('searchFileBtn').style.display = 'none';
+                document.getElementById('viewFileBtn').style.display = 'none';
+                document.getElementById('statusActions').style.display = 'flex';
+                showToast('Indexing failed.', 'error');
             }
-
-            if (file.size > 32 * 1024 * 1024) {
-                showToast('File size exceeds the 32 MB limit.', 'error');
-                clearSelectedFile();
-                return;
-            }
-
-            document.getElementById('dropzone').style.display = 'none';
-            const banner = document.getElementById('fileChosenBanner');
-            document.getElementById('chosenFileName').textContent = file.name;
-            document.getElementById('chosenFileSize').textContent = `(${formatBytes(file.size)})`;
-            banner.style.display = 'flex';
+        } catch (e) {
+            console.warn('Poll error:', e);
         }
+    }, 1200);
+}
 
-        function clearSelectedFile() {
-            document.getElementById('pdfInput').value = '';
-            document.getElementById('fileChosenBanner').style.display = 'none';
-            document.getElementById('dropzone').style.display = 'block';
-        }
-
-        // Upload Form
-        document.getElementById('tempUploadForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const pdfInput = document.getElementById('pdfInput');
-            if (!pdfInput.files || !pdfInput.files[0]) {
-                showToast('Please select a PDF file first.', 'error');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('pdf', pdfInput.files[0]);
-
-            const submitBtn = document.getElementById('submitBtn');
-            const submitBtnText = document.getElementById('submitBtnText');
-            submitBtn.disabled = true;
-            submitBtnText.textContent = 'Uploading temporary file...';
-
-            try {
-                const res = await fetch('/api/files/temp-upload', {
-                    method: 'POST',
-                    body: formData,
-                });
-
-                const data = await res.json();
-                if (res.status === 201 && data.file) {
-                    activeFileId = data.file.id;
-                    showToast('File uploaded! Starting background indexing...', 'success');
-                    startPollingStatus(activeFileId, data.file.original_name);
-                } else if (res.status === 429) {
-                    showToast('Upload rate limit reached (5 per minute). Please wait a moment.', 'error');
-                    submitBtn.disabled = false;
-                    submitBtnText.textContent = 'Upload & Analyze Document';
-                } else {
-                    showToast(data.error || 'Temporary upload failed.', 'error');
-                    submitBtn.disabled = false;
-                    submitBtnText.textContent = 'Upload & Analyze Document';
-                }
-            } catch (err) {
-                console.error('Upload error:', err);
-                showToast('Network error during upload.', 'error');
-                submitBtn.disabled = false;
-                submitBtnText.textContent = 'Upload & Analyze Document';
-            }
-        });
-
-        function startPollingStatus(fileId, originalName) {
-            document.getElementById('uploadCard').style.display = 'none';
-            const statusCard = document.getElementById('statusCard');
-            statusCard.style.display = 'block';
-
-            document.getElementById('statusHeading').textContent = `Processing "${originalName}"...`;
-            document.getElementById('statusDetails').textContent = 'Extracting pages and preparing full-text search index...';
-            document.getElementById('statusSpinner').style.display = 'inline-block';
-            document.getElementById('statusIcon').style.display = 'none';
-            document.getElementById('statusActions').style.display = 'none';
-
-            if (pollInterval) clearInterval(pollInterval);
-
-            pollInterval = setInterval(async () => {
-                try {
-                    const res = await fetch(`/api/files/${fileId}/status`);
-                    if (res.ok) {
-                        const statusData = await res.json();
-                        const status = statusData.index_status;
-
-                        if (status === 'indexed') {
-                            clearInterval(pollInterval);
-                            onIndexingComplete(fileId, originalName, statusData.page_count);
-                        } else if (status === 'failed') {
-                            clearInterval(pollInterval);
-                            onIndexingFailed(statusData.index_error);
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Status poll failed:', e);
-                }
-            }, 1500);
-        }
-
-        function onIndexingComplete(fileId, originalName, pageCount) {
-            document.getElementById('statusSpinner').style.display = 'none';
-            const icon = document.getElementById('statusIcon');
-            icon.style.display = 'block';
-            icon.textContent = '✅';
-
-            document.getElementById('statusHeading').textContent = 'Ready for Search!';
-            document.getElementById('statusDetails').textContent = `"${originalName}" has been indexed (${pageCount || 1} pages). You can now search within this file.`;
-
-            const searchBtn = document.getElementById('searchFileBtn');
-            searchBtn.href = `/search?file_id=${fileId}`;
-
-            const viewBtn = document.getElementById('viewFileBtn');
-            viewBtn.href = `/api/files/${fileId}/serve`;
-
-            document.getElementById('statusActions').style.display = 'flex';
-            showToast('Document indexed and ready for search!', 'success');
-        }
-
-        function onIndexingFailed(errorMsg) {
-            document.getElementById('statusSpinner').style.display = 'none';
-            const icon = document.getElementById('statusIcon');
-            icon.style.display = 'block';
-            icon.textContent = '❌';
-
-            document.getElementById('statusHeading').textContent = 'Indexing Failed';
-            document.getElementById('statusDetails').textContent = errorMsg || 'The PDF file could not be parsed or is corrupted.';
-
-            document.getElementById('statusActions').style.display = 'flex';
-            document.getElementById('searchFileBtn').style.display = 'none';
-            showToast('Indexing failed.', 'error');
-        }
-
-        function resetUploadForm() {
-            clearSelectedFile();
-            document.getElementById('uploadCard').style.display = 'block';
-            document.getElementById('statusCard').style.display = 'none';
-            document.getElementById('submitBtn').disabled = false;
-            document.getElementById('submitBtnText').textContent = 'Upload & Analyze Document';
-        }
-
-        window.addEventListener('DOMContentLoaded', setupDropzone);
-    </script>
-</body>
-</html>
+function resetForm() {
+    clearSelection();
+    document.getElementById('uploadProgressWrap').style.display = 'none';
+    document.getElementById('uploadCard').style.display = 'block';
+    document.getElementById('statusCard').style.display = 'none';
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Upload & Index PDF';
+}
+</script>
+{% endblock %}

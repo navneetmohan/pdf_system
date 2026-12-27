@@ -1,119 +1,111 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>Login - PDF Search System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <header class="header-section">
-            <div>
-                <h1>🔐 Sign In</h1>
-                <p class="subtitle">Access administrative controls to manage categories and upload permanent documents.</p>
-            </div>
-        </header>
+{% extends "base.html" %}
+{% block title %}Sign in — PDF Search{% endblock %}
 
-        <nav class="app-nav">
-            <div class="nav-links">
-                <a href="{{ url_for('views.index') }}">🏠 Home</a>
-                <a href="{{ url_for('views.search_page') }}">🔍 Search</a>
-                <a href="{{ url_for('views.select_page') }}">📚 Browse Files</a>
-                <a href="{{ url_for('views.temp_upload_page') }}">⏱️ Temp Upload</a>
-            </div>
-            <div class="nav-user">
-                <a href="{{ url_for('views.index') }}" class="btn btn-secondary btn-sm">Back to Home</a>
-            </div>
-        </nav>
-
-        <div class="card" style="max-width: 440px; margin: 30px auto; padding: 32px 28px;">
-            {% if current_user_id %}
-            <div style="text-align: center; padding: 20px 0;">
-                <div style="font-size: 42px; margin-bottom: 12px;">👤</div>
-                <h3>Already Signed In</h3>
-                <p style="color: var(--text-muted); margin-bottom: 20px;">
-                    You are logged in as <strong>{{ current_username }}</strong>
-                    {% if current_user_is_admin %}<span class="admin-pill">Admin</span>{% endif %}
-                </p>
-                <div style="display: flex; gap: 10px; justify-content: center;">
-                    <a href="{{ url_for('views.index') }}" class="btn btn-primary btn-sm">Go to Home</a>
-                    <button class="btn btn-secondary btn-sm" onclick="logout()">Sign Out</button>
-                </div>
-            </div>
-            {% else %}
-            <h2 style="margin-bottom: 8px;">Admin Credentials</h2>
-            <p style="color: var(--text-muted); font-size: 13.5px; margin-bottom: 24px;">
-                Enter your administrative credentials to unlock system settings.
+{% block content %}
+<div class="auth-shell">
+    <div class="auth-card">
+        {% if current_user_id %}
+        <div style="text-align: center;">
+            <h1 class="section-heading" style="margin-bottom: 6px;">Already signed in</h1>
+            <p style="color: var(--text-secondary); font-size: 13.5px; margin-bottom: 20px;">
+                Signed in as <strong>{{ current_username }}</strong>{% if current_user_is_admin %} (Admin){% endif %}.
             </p>
-
-            <form id="loginForm">
-                <div class="form-group">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" name="username" placeholder="admin" required autofocus>
-                </div>
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" placeholder="••••••••" required>
-                </div>
-
-                <div id="loginMessage" class="toast error" style="display: none; margin-bottom: 18px;"></div>
-
-                <button type="submit" id="loginBtn" class="btn btn-primary btn-block">Sign In</button>
-            </form>
-            {% endif %}
+            <div style="display: flex; gap: 8px; justify-content: center;">
+                <a href="{{ url_for('views.index') }}" class="btn btn-primary btn-sm">Go to Home</a>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="logout()">Sign out</button>
+            </div>
         </div>
+        {% else %}
+        <h1 style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em;">Welcome back.</h1>
+        <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px; margin-bottom: 24px;">
+            Sign in to manage your document library.
+        </p>
+
+        <form id="loginForm" novalidate>
+            <div class="form-group">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" id="username" name="username" class="input" placeholder="admin" autocomplete="username" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <div class="input-wrap">
+                    <input type="password" id="password" name="password" class="input" placeholder="Enter your password" autocomplete="current-password" required>
+                    <button type="button" id="togglePwBtn" class="input-trailing-btn" aria-label="Show password" aria-pressed="false">
+                        <svg id="eyeIcon" class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="loginError" class="alert alert-error" role="alert" style="display: none; margin-bottom: 16px;"></div>
+
+            <button type="submit" id="loginBtn" class="btn btn-primary btn-block">Sign in</button>
+        </form>
+        {% endif %}
     </div>
+</div>
+{% endblock %}
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-    <script>
-        const form = document.getElementById('loginForm');
-        if (form) {
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
+{% block scripts %}
+<script>
+(function () {
+    const form = document.getElementById('loginForm');
+    if (!form) return;
 
-                const username = document.getElementById('username').value.trim();
-                const password = document.getElementById('password').value;
+    const pwInput = document.getElementById('password');
+    const toggleBtn = document.getElementById('togglePwBtn');
+    const eyeIcon = document.getElementById('eyeIcon');
 
-                const msgEl = document.getElementById('loginMessage');
-                const btn = document.getElementById('loginBtn');
-                msgEl.style.display = 'none';
-                btn.disabled = true;
-                btn.textContent = 'Signing in...';
+    toggleBtn.addEventListener('click', () => {
+        const show = pwInput.type === 'password';
+        pwInput.type = show ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-pressed', String(show));
+        toggleBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        eyeIcon.innerHTML = show
+            ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+            : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+    });
 
-                try {
-                    const resp = await fetch('/api/auth/login', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({ username, password }),
-                        credentials: 'same-origin',
-                    });
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const password = pwInput.value;
+        const errEl = document.getElementById('loginError');
+        const btn = document.getElementById('loginBtn');
 
-                    const data = await resp.json().catch(() => ({}));
-
-                    if (!resp.ok) {
-                        msgEl.textContent = data?.error || 'Invalid credentials. Please check your username and password.';
-                        msgEl.style.display = 'flex';
-                        btn.disabled = false;
-                        btn.textContent = 'Sign In';
-                        return;
-                    }
-
-                    showToast('Login successful! Redirecting...', 'success');
-                    setTimeout(() => {
-                        window.location.href = '/';
-                    }, 400);
-                } catch (err) {
-                    msgEl.textContent = 'Login failed due to a network or server error.';
-                    msgEl.style.display = 'flex';
-                    btn.disabled = false;
-                    btn.textContent = 'Sign In';
-                }
-            });
+        errEl.style.display = 'none';
+        if (!username || !password) {
+            errEl.textContent = 'Please enter both username and password.';
+            errEl.style.display = 'flex';
+            return;
         }
-    </script>
-</body>
-</html>
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;"></span> Signing in...';
+
+        try {
+            const resp = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password }),
+                credentials: 'same-origin',
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                errEl.textContent = data.error || 'Invalid username or password.';
+                errEl.style.display = 'flex';
+                btn.disabled = false;
+                btn.textContent = 'Sign in';
+                return;
+            }
+            window.location.href = '/';
+        } catch (err) {
+            errEl.textContent = 'Unable to reach the server. Please try again.';
+            errEl.style.display = 'flex';
+            btn.disabled = false;
+            btn.textContent = 'Sign in';
+        }
+    });
+})();
+</script>
+{% endblock %}

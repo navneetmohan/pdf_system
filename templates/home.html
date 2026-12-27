@@ -1,160 +1,219 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>PDF Search & Management System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <header class="header-section">
-            <div>
-                <h1>📄 PDF Search System</h1>
-                <p class="subtitle">Lightning-fast full-text document search powered by SQLite FTS5 & BM25 ranking.</p>
-            </div>
-            {% if current_user_id %}
-            <div class="user-badge">
-                👤 <span>{{ current_username }}</span>
-                {% if current_user_is_admin %}
-                <span class="admin-pill">Admin</span>
-                {% endif %}
-            </div>
-            {% endif %}
-        </header>
+{% extends "base.html" %}
+{% block title %}PDF Search — Find anything in your PDFs{% endblock %}
 
-        <nav class="app-nav">
-            <div class="nav-links">
-                <a href="{{ url_for('views.index') }}" class="active">🏠 Home</a>
-                <a href="{{ url_for('views.search_page') }}">🔍 Search</a>
-                <a href="{{ url_for('views.select_page') }}">📚 Browse Files</a>
-                <a href="{{ url_for('views.temp_upload_page') }}">⏱️ Temp Upload</a>
-                {% if current_user_is_admin %}
-                <a href="{{ url_for('views.admin_page') }}">⚙️ Admin</a>
-                <a href="{{ url_for('views.upload_page') }}">⬆️ Upload</a>
-                <a href="{{ url_for('views.delete_page') }}">🗑️ Delete</a>
-                {% endif %}
-            </div>
-            <div class="nav-user">
-                {% if current_user_id %}
-                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
-                {% else %}
-                <a href="{{ url_for('views.login_page') }}" class="btn btn-primary btn-sm">Login</a>
-                {% endif %}
-            </div>
-        </nav>
+{% block content %}
+<section class="hero-section">
+    <h1 class="hero-title">Find anything in your PDFs.</h1>
+    <p class="hero-subtitle">Search across your documents instantly with powerful full-text search.</p>
 
-        <!-- Quick Search Bar -->
-        <div class="card" style="margin-bottom: 28px; background: #f8fafc;">
-            <label for="quickQuery" style="font-size: 15px; margin-bottom: 10px;">Quick Search Documents</label>
-            <form id="quickSearchForm" class="search-bar-wrap" style="margin-bottom: 0;">
-                <input type="text" id="quickQuery" class="search-input" placeholder="Enter keywords, exact phrases (e.g. &quot;safety guidelines&quot;), or prefixes..." required>
-                <button type="submit" class="btn btn-primary">Search</button>
-            </form>
+    <form id="quickSearchForm" class="hero-search-form" role="search">
+        <div class="search-box">
+            <svg class="icon icon-md" style="color: var(--text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+                type="text"
+                id="quickQuery"
+                class="search-box-input"
+                placeholder="Search documents, keywords or exact phrases..."
+                aria-label="Search documents, keywords or exact phrases"
+                autocomplete="off"
+                required
+            >
+            <button type="button" id="quickClearBtn" class="search-clear-btn" aria-label="Clear search">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <kbd class="kbd-hint" title="Press / to focus">/</kbd>
+            <button type="submit" id="quickSearchBtn" class="btn btn-primary">Search</button>
         </div>
+    </form>
 
-        <!-- Metrics Row -->
-        <div class="grid-3" style="margin-bottom: 30px;">
-            <div class="stat-card">
-                <div class="stat-icon">📁</div>
-                <div>
-                    <div id="statCategories" class="stat-val">—</div>
-                    <div class="stat-label">Document Categories</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">📑</div>
-                <div>
-                    <div id="statFiles" class="stat-val">—</div>
-                    <div class="stat-label">Indexed Documents</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon">📖</div>
-                <div>
-                    <div id="statPages" class="stat-val">—</div>
-                    <div class="stat-label">Indexed Pages</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Action Grid -->
-        <h2>Features & Tools</h2>
-        <div class="grid-2">
-            <div class="card card-hover">
-                <h3>🔍 Full-Text Search</h3>
-                <p>Search across all documents or drill down into specific files. Features BM25 ranking and keyword highlighting snippets.</p>
-                <a href="{{ url_for('views.search_page') }}" class="btn btn-primary btn-sm" style="margin-top: 12px;">Open Search Engine</a>
-            </div>
-
-            <div class="card card-hover">
-                <h3>📚 Document Library</h3>
-                <p>Browse indexed permanent PDFs by category, inspect file sizes, page counts, and start a search inside any document.</p>
-                <a href="{{ url_for('views.select_page') }}" class="btn btn-secondary btn-sm" style="margin-top: 12px;">Explore Library</a>
-            </div>
-
-            <div class="card card-hover">
-                <h3>⏱️ Temporary Upload</h3>
-                <p>Public dropzone for one-off PDF search. PDFs are automatically indexed and safely expired after 14 hours.</p>
-                <a href="{{ url_for('views.temp_upload_page') }}" class="btn btn-secondary btn-sm" style="margin-top: 12px;">Upload Temp File</a>
-            </div>
-
-            {% if current_user_is_admin %}
-            <div class="card card-hover" style="border-color: #fde68a; background: #fffbeb;">
-                <h3>⚙️ Admin Management</h3>
-                <p>Create document categories, upload permanent PDFs, track background indexing, and manage existing files.</p>
-                <a href="{{ url_for('views.admin_page') }}" class="btn btn-primary btn-sm" style="margin-top: 12px;">Admin Control Center</a>
-            </div>
-            {% else %}
-            <div class="card card-hover">
-                <h3>🔐 Admin Sign In</h3>
-                <p>Authorized personnel can log in to upload new documents, manage categories, and clean up files.</p>
-                <a href="{{ url_for('views.login_page') }}" class="btn btn-secondary btn-sm" style="margin-top: 12px;">Sign In</a>
-            </div>
-            {% endif %}
-        </div>
+    <div class="hero-capabilities" aria-label="Search capabilities">
+        <span class="cap-item">Full-text search</span>
+        <span class="cap-dot" aria-hidden="true"></span>
+        <span class="cap-item">Phrase matching</span>
+        <span class="cap-dot" aria-hidden="true"></span>
+        <span class="cap-item">Relevant results</span>
     </div>
+</section>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-    <script>
-        // Quick search redirect
-        document.getElementById('quickSearchForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const q = document.getElementById('quickQuery').value.trim();
-            if (q) {
-                window.location.href = `/search?q=${encodeURIComponent(q)}`;
+<!-- Document Statistics -->
+<section aria-label="Library statistics" class="metrics-strip" id="metricsStrip">
+    <div class="metric-cell">
+        <span class="metric-label">Total Documents</span>
+        <span id="statFiles" class="metric-value">—</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Categories</span>
+        <span id="statCategories" class="metric-value">—</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Indexed Pages</span>
+        <span id="statPages" class="metric-value">—</span>
+    </div>
+</section>
+
+<section id="metricsEmpty" class="metrics-strip" style="display: none;">
+    <div class="metrics-empty">
+        <div>
+            <div style="font-weight: 600; color: var(--text-primary);">Your document library is empty.</div>
+            <div style="font-size: 13px; color: var(--text-secondary);">Upload your first PDF to get started.</div>
+        </div>
+        {% if current_user_is_admin %}
+        <a href="{{ url_for('views.upload_page') }}" class="btn btn-primary btn-sm">Upload PDF</a>
+        {% else %}
+        <a href="{{ url_for('views.temp_upload_page') }}" class="btn btn-secondary btn-sm">Try Temporary Upload</a>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Quick Access -->
+<section aria-label="Quick access">
+    <div class="grid-3">
+        <a href="{{ url_for('views.search_page') }}" class="action-card">
+            <div>
+                <div class="action-card-icon" aria-hidden="true">
+                    <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </div>
+                <h2 class="card-title">Search Documents</h2>
+                <p class="action-card-desc">Find information across your indexed PDFs.</p>
+            </div>
+            <span class="action-card-link">Open Search →</span>
+        </a>
+
+        <a href="{{ url_for('views.select_page') }}" class="action-card">
+            <div>
+                <div class="action-card-icon" aria-hidden="true">
+                    <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </div>
+                <h2 class="card-title">Document Library</h2>
+                <p class="action-card-desc">Browse documents and explore categories.</p>
+            </div>
+            <span class="action-card-link">Browse Library →</span>
+        </a>
+
+        <a href="{{ url_for('views.temp_upload_page') }}" class="action-card">
+            <div>
+                <div class="action-card-icon" aria-hidden="true">
+                    <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <h2 class="card-title">Temporary Upload</h2>
+                <p class="action-card-desc">Search individual PDFs without permanently adding them to the library.</p>
+            </div>
+            <span class="action-card-link">Upload PDF →</span>
+        </a>
+    </div>
+</section>
+
+<!-- Recent Documents -->
+<section id="recentSection" aria-label="Recent documents" style="display: none;">
+    <div class="section-row">
+        <h2 class="section-heading" style="margin-bottom: 0;">Recent Documents</h2>
+        <a href="{{ url_for('views.select_page') }}" class="section-link">View all →</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Document</th>
+                    <th>Category</th>
+                    <th>Pages</th>
+                    <th>Uploaded</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="recentTbody"></tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const input = document.getElementById('quickQuery');
+    const clearBtn = document.getElementById('quickClearBtn');
+    const form = document.getElementById('quickSearchForm');
+    const btn = document.getElementById('quickSearchBtn');
+
+    input.addEventListener('input', () => {
+        clearBtn.classList.toggle('visible', input.value.length > 0);
+    });
+
+    clearBtn.addEventListener('click', () => {
+        input.value = '';
+        clearBtn.classList.remove('visible');
+        input.focus();
+    });
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const q = input.value.trim();
+        if (!q) return;
+        btn.disabled = true;
+        btn.textContent = 'Searching...';
+        window.location.href = `/search?q=${encodeURIComponent(q)}`;
+    });
+
+    async function loadHomeData() {
+        try {
+            const [catsRes, filesRes] = await Promise.all([
+                fetch('/api/categories'),
+                fetch('/api/files?all=1&page_size=100'),
+            ]);
+
+            let catCount = 0;
+            if (catsRes.ok) {
+                const cData = await catsRes.json();
+                catCount = (cData.categories || []).length;
             }
-        });
 
-        // Load stats
-        async function loadHomeStats() {
-            try {
-                const [catsRes, filesRes] = await Promise.all([
-                    fetch('/api/categories'),
-                    fetch('/api/files?all=1&page_size=100')
-                ]);
-
-                if (catsRes.ok) {
-                    const cData = await catsRes.json();
-                    const cats = cData.categories || [];
-                    document.getElementById('statCategories').textContent = cats.length;
-                }
-
-                if (filesRes.ok) {
-                    const fData = await filesRes.json();
-                    const files = fData.data || [];
-                    const totalFiles = fData.pagination?.total ?? files.length;
-                    document.getElementById('statFiles').textContent = totalFiles;
-
-                    const totalPages = files.reduce((acc, f) => acc + (f.page_count || 0), 0);
-                    document.getElementById('statPages').textContent = totalPages;
-                }
-            } catch (err) {
-                console.warn('Failed to load stats:', err);
+            let files = [];
+            let totalFiles = 0;
+            if (filesRes.ok) {
+                const fData = await filesRes.json();
+                files = fData.data || [];
+                totalFiles = fData.pagination?.total ?? files.length;
             }
+
+            if (totalFiles === 0) {
+                document.getElementById('metricsStrip').style.display = 'none';
+                document.getElementById('metricsEmpty').style.display = 'flex';
+                return;
+            }
+
+            const totalPages = files.reduce((acc, f) => acc + (f.page_count || 0), 0);
+            document.getElementById('statFiles').textContent = totalFiles.toLocaleString();
+            document.getElementById('statCategories').textContent = catCount.toLocaleString();
+            document.getElementById('statPages').textContent = totalPages.toLocaleString();
+
+            const recent = files.slice(0, 5);
+            if (recent.length > 0) {
+                const tbody = document.getElementById('recentTbody');
+                tbody.innerHTML = recent.map((f) => {
+                    const name = escapeHtml(f.original_name || f.filename);
+                    const cat = escapeHtml(f.category_slug || 'General');
+                    const pages = f.page_count ? `${f.page_count}` : '—';
+                    return `
+                        <tr>
+                            <td>
+                                <a href="/search?file_id=${f.id}" class="doc-name">${name}</a>
+                            </td>
+                            <td><span class="badge badge-neutral">${cat}</span></td>
+                            <td>${pages}</td>
+                            <td>${formatDate(f.created_at)}</td>
+                            <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
+                        </tr>
+                    `;
+                }).join('');
+                document.getElementById('recentSection').style.display = 'block';
+            }
+        } catch (err) {
+            console.warn('Failed to load home data:', err);
         }
-        loadHomeStats();
-    </script>
-</body>
-</html>
+    }
+
+    loadHomeData();
+})();
+</script>
+{% endblock %}

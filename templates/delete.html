@@ -1,254 +1,184 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>Delete Documents - PDF Search System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <header class="header-section">
-            <div>
-                <h1>🗑️ Delete Documents</h1>
-                <p class="subtitle">Permanently delete stored PDF files and clean up full-text search index entries.</p>
-            </div>
-            {% if current_user_id %}
-            <div class="user-badge">
-                👤 <span>{{ current_username }}</span>
-                <span class="admin-pill">Admin</span>
-            </div>
-            {% endif %}
-        </header>
+{% extends "base.html" %}
+{% block title %}Manage Files — PDF Search{% endblock %}
 
-        <nav class="app-nav">
-            <div class="nav-links">
-                <a href="{{ url_for('views.index') }}">🏠 Home</a>
-                <a href="{{ url_for('views.search_page') }}">🔍 Search</a>
-                <a href="{{ url_for('views.select_page') }}">📚 Browse Files</a>
-                <a href="{{ url_for('views.temp_upload_page') }}">⏱️ Temp Upload</a>
-                <a href="{{ url_for('views.admin_page') }}">⚙️ Admin</a>
-                <a href="{{ url_for('views.upload_page') }}">⬆️ Upload</a>
-                <a href="{{ url_for('views.delete_page') }}" class="active">🗑️ Delete</a>
-            </div>
-            <div class="nav-user">
-                <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
-            </div>
-        </nav>
-
-        <!-- Warning Alert Banner -->
-        <div class="card" style="background: var(--danger-subtle); border-color: var(--danger-border); margin-bottom: 24px;">
-            <div style="display: flex; gap: 12px; align-items: flex-start;">
-                <span style="font-size: 24px;">⚠️</span>
-                <div>
-                    <h3 style="color: #991b1b; font-size: 15px; margin-bottom: 4px;">Permanent Deletion Warning</h3>
-                    <p style="color: #b91c1c; font-size: 13.5px; margin-bottom: 0;">
-                        Deleting a document removes the physical PDF from disk storage, deletes the database metadata record, and purges all indexed pages and text snippets from the SQLite FTS5 table immediately.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Filter Controls -->
-        <div class="search-controls" style="margin-bottom: 20px;">
-            <div style="flex: 1; min-width: 200px;">
-                <label for="filterInput">Filter by Name:</label>
-                <input type="text" id="filterInput" placeholder="Filter documents..." oninput="filterFiles()" style="margin-bottom: 0;">
-            </div>
-            <div>
-                <label for="categoryFilter">Category:</label>
-                <select id="categoryFilter" onchange="filterFiles()">
-                    <option value="all">All Categories</option>
-                </select>
-            </div>
-        </div>
-
-        <!-- Loading Indicator -->
-        <div id="loadingIndicator" class="loading-state">
-            <div class="spinner" style="width: 32px; height: 32px; margin-bottom: 12px; color: var(--primary);"></div>
-            <div>Loading documents for management...</div>
-        </div>
-
-        <!-- Files Table -->
-        <div id="tableWrap" class="table-responsive" style="display: none;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Document</th>
-                        <th>Category</th>
-                        <th>Size</th>
-                        <th>Pages</th>
-                        <th>Uploaded</th>
-                        <th style="text-align: right;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="filesTbody"></tbody>
-            </table>
-        </div>
-
-        <div id="emptyFiles" class="empty-state" style="display: none;">
-            <div class="empty-state-icon">📄</div>
-            <h3>No documents found</h3>
-            <p>There are no permanent PDF documents available to delete.</p>
-        </div>
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Manage Files</h1>
+        <p class="page-subtitle">Review stored documents and permanently remove files and their search index entries.</p>
     </div>
+    <a href="{{ url_for('views.admin_page') }}" class="btn btn-secondary btn-sm">Back to Administration</a>
+</div>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-    <script>
-        let allFiles = [];
+<div class="toolbar">
+    <div class="toolbar-group">
+        <input type="text" id="filterInput" class="input" placeholder="Filter by document name..." aria-label="Filter documents">
+        <select id="categoryFilter" class="select" aria-label="Filter by category">
+            <option value="all">All Categories</option>
+        </select>
+    </div>
+</div>
 
-        async function initDeletePage() {
-            await Promise.all([loadCategories(), loadFiles()]);
-        }
+<div id="loadingIndicator" class="state-box">
+    <div class="spinner" style="color: var(--accent); margin-bottom: 10px;"></div>
+    <div class="state-title">Loading documents...</div>
+</div>
 
-        async function loadCategories() {
-            try {
-                const res = await fetch('/api/categories');
-                if (res.ok) {
-                    const data = await res.json();
-                    const sel = document.getElementById('categoryFilter');
-                    (data.categories || []).forEach(cat => {
-                        const opt = document.createElement('option');
-                        opt.value = cat.id;
-                        opt.textContent = `${cat.name} (${cat.file_count || 0})`;
-                        sel.appendChild(opt);
-                    });
-                }
-            } catch (err) {
-                console.error('Failed to load categories:', err);
-            }
-        }
+<div id="tableWrap" class="table-wrap" style="display: none;">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Document</th>
+                <th>Category</th>
+                <th>Size</th>
+                <th>Pages</th>
+                <th>Status</th>
+                <th>Uploaded</th>
+                <th style="text-align: right;">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="filesTbody"></tbody>
+    </table>
+</div>
 
-        async function loadFiles() {
-            const loading = document.getElementById('loadingIndicator');
-            const tableWrap = document.getElementById('tableWrap');
-            const empty = document.getElementById('emptyFiles');
+<div id="emptyFiles" class="state-box" style="display: none;">
+    <div class="state-icon" aria-hidden="true">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+    </div>
+    <h2 class="state-title">No matching documents</h2>
+    <p class="state-desc">There are no permanent documents matching your current filter.</p>
+</div>
+{% endblock %}
 
-            loading.style.display = 'block';
-            tableWrap.style.display = 'none';
-            empty.style.display = 'none';
+{% block scripts %}
+<script>
+let allFiles = [];
 
-            try {
-                const res = await fetch('/api/files?all=1&page_size=200');
-                if (res.ok) {
-                    const data = await res.json();
-                    allFiles = data.data || [];
-                    filterFiles();
-                } else {
-                    showToast('Failed to load files.', 'error');
-                }
-            } catch (err) {
-                console.error('Error fetching files:', err);
-                showToast('Network error while loading files.', 'error');
-            } finally {
-                loading.style.display = 'none';
-            }
-        }
+const filterInput = document.getElementById('filterInput');
+const categoryFilter = document.getElementById('categoryFilter');
 
-        function filterFiles() {
-            const tbody = document.getElementById('filesTbody');
-            const tableWrap = document.getElementById('tableWrap');
-            const empty = document.getElementById('emptyFiles');
+filterInput.addEventListener('input', renderFiles);
+categoryFilter.addEventListener('change', renderFiles);
 
-            const catFilter = document.getElementById('categoryFilter').value;
-            const searchFilter = document.getElementById('filterInput').value.toLowerCase().trim();
+async function initDeletePage() {
+    await Promise.all([loadCategories(), loadFiles()]);
+}
 
-            tbody.innerHTML = '';
-
-            const filtered = allFiles.filter(f => {
-                const matchesCat = (catFilter === 'all' || String(f.category_id) === String(catFilter));
-                const matchesSearch = !searchFilter || 
-                    (f.original_name && f.original_name.toLowerCase().includes(searchFilter)) ||
-                    (f.filename && f.filename.toLowerCase().includes(searchFilter));
-                return matchesCat && matchesSearch;
-            });
-
-            if (filtered.length === 0) {
-                tableWrap.style.display = 'none';
-                empty.style.display = 'block';
-                return;
-            }
-
-            empty.style.display = 'none';
-            tableWrap.style.display = 'block';
-
-            filtered.forEach(file => {
-                const tr = document.createElement('tr');
-                tr.id = `file-row-${file.id}`;
-
-                const docName = file.original_name || file.filename;
-                const catSlug = file.category_slug || 'General';
-                const serveUrl = `/api/files/${file.id}/serve`;
-
-                tr.innerHTML = `
-                    <td>
-                        <div style="font-weight: 600;">
-                            <a href="${serveUrl}" target="_blank" style="color: inherit; text-decoration: none;">📄 ${escapeHtml(docName)}</a>
-                        </div>
-                        <div style="font-size: 12px; color: var(--text-muted); font-family: monospace;">${escapeHtml(file.filename)}</div>
-                    </td>
-                    <td><span class="badge badge-category">${escapeHtml(catSlug)}</span></td>
-                    <td>${formatBytes(file.file_size)}</td>
-                    <td>${file.page_count ? `${file.page_count} pgs` : '—'}</td>
-                    <td>${formatDate(file.created_at)}</td>
-                    <td style="text-align: right;">
-                        <div style="display: inline-flex; gap: 8px;">
-                            <a href="${serveUrl}" target="_blank" class="btn btn-secondary btn-sm" title="View PDF">👁️ View</a>
-                            <button class="btn btn-danger btn-sm delete-file-btn" data-id="${file.id}" data-name="${escapeHtml(docName)}">🗑️ Delete</button>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            tbody.querySelectorAll('.delete-file-btn').forEach(btn => {
-                btn.addEventListener('click', () => confirmDeleteFile(parseInt(btn.dataset.id, 10), btn.dataset.name));
+async function loadCategories() {
+    try {
+        const res = await fetch('/api/categories');
+        if (res.ok) {
+            const data = await res.json();
+            (data.categories || []).forEach((cat) => {
+                const opt = document.createElement('option');
+                opt.value = cat.id;
+                opt.textContent = `${cat.name} (${cat.file_count || 0})`;
+                categoryFilter.appendChild(opt);
             });
         }
+    } catch (err) {
+        console.error('Failed to load categories:', err);
+    }
+}
 
-        async function confirmDeleteFile(fileId, name) {
-            const confirmed = confirm(`Are you sure you want to permanently delete document "${name}"?\nThis cannot be undone.`);
-            if (!confirmed) return;
-
-            try {
-                const res = await fetch(`/api/files/${fileId}`, { method: 'DELETE' });
-                const data = await res.json();
-
-                if (res.ok) {
-                    showToast(`Document "${name}" deleted.`, 'success');
-                    // Remove from in-memory array
-                    allFiles = allFiles.filter(f => f.id !== fileId);
-                    // Remove row from DOM
-                    const row = document.getElementById(`file-row-${fileId}`);
-                    if (row) {
-                        row.remove();
-                    }
-                    if (allFiles.length === 0) {
-                        document.getElementById('tableWrap').style.display = 'none';
-                        document.getElementById('emptyFiles').style.display = 'block';
-                    }
-                } else {
-                    showToast(data.error || 'Failed to delete document.', 'error');
-                }
-            } catch (err) {
-                console.error('Delete document error:', err);
-                showToast('Network error while deleting document.', 'error');
-            }
+async function loadFiles() {
+    const loading = document.getElementById('loadingIndicator');
+    try {
+        const res = await fetch('/api/files?all=1&page_size=200');
+        if (res.ok) {
+            const data = await res.json();
+            allFiles = data.data || [];
+            renderFiles();
+        } else {
+            showToast('Failed to load files.', 'error');
         }
+    } catch (err) {
+        showToast('Network error while loading files.', 'error');
+    } finally {
+        loading.style.display = 'none';
+    }
+}
 
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>'"]/g, tag => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                "'": '&#39;',
-                '"': '&quot;'
-            }[tag] || tag));
+function renderFiles() {
+    const tbody = document.getElementById('filesTbody');
+    const tableWrap = document.getElementById('tableWrap');
+    const empty = document.getElementById('emptyFiles');
+
+    const catFilter = categoryFilter.value;
+    const q = filterInput.value.toLowerCase().trim();
+
+    const filtered = allFiles.filter((f) => {
+        const matchCat = catFilter === 'all' || String(f.category_id) === String(catFilter);
+        const matchSearch = !q ||
+            (f.original_name && f.original_name.toLowerCase().includes(q)) ||
+            (f.filename && f.filename.toLowerCase().includes(q));
+        return matchCat && matchSearch;
+    });
+
+    tbody.innerHTML = '';
+    if (filtered.length === 0) {
+        tableWrap.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+    }
+
+    empty.style.display = 'none';
+    tableWrap.style.display = 'block';
+
+    filtered.forEach((f) => {
+        const tr = document.createElement('tr');
+        const docName = f.original_name || f.filename;
+        const serveUrl = `/api/files/${f.id}/serve`;
+
+        tr.innerHTML = `
+            <td>
+                <a href="${serveUrl}" target="_blank" rel="noopener" class="doc-name">${escapeHtml(docName)}</a>
+                <div class="doc-meta-sub">${escapeHtml(f.filename)}</div>
+            </td>
+            <td><span class="badge badge-neutral">${escapeHtml(f.category_slug || 'General')}</span></td>
+            <td>${formatBytes(f.file_size)}</td>
+            <td>${f.page_count ? f.page_count : '—'}</td>
+            <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
+            <td>${formatDate(f.created_at)}</td>
+            <td style="text-align: right;">
+                <div class="row-actions">
+                    <a href="${serveUrl}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Open</a>
+                    <button type="button" class="btn btn-danger btn-sm delete-file-btn" data-id="${f.id}" data-name="${escapeHtml(docName)}">Delete</button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('.delete-file-btn').forEach((btn) => {
+        btn.addEventListener('click', () => confirmDeleteFile(parseInt(btn.dataset.id, 10), btn.dataset.name));
+    });
+}
+
+async function confirmDeleteFile(fileId, name) {
+    const ok = await confirmAction({
+        title: 'Delete document',
+        message: `Are you sure you want to permanently delete "${name}"? This cannot be undone.`,
+        confirmLabel: 'Delete',
+        dangerous: true,
+    });
+    if (!ok) return;
+
+    try {
+        const res = await fetch(`/api/files/${fileId}`, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+            showToast(`"${name}" deleted.`, 'success');
+            allFiles = allFiles.filter((f) => f.id !== fileId);
+            renderFiles();
+        } else {
+            showToast(data.error || 'Unable to delete document.', 'error');
         }
+    } catch (err) {
+        showToast('Network error while deleting document.', 'error');
+    }
+}
 
-        window.addEventListener('DOMContentLoaded', initDeletePage);
-    </script>
-</body>
-</html>
+window.addEventListener('DOMContentLoaded', initDeletePage);
+</script>
+{% endblock %}

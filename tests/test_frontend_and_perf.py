@@ -10,13 +10,29 @@ from tests.conftest import make_pdf
 def test_frontend_routes_and_auth_redirects(isolated_client):
     from app.models.user_model import UserRepository
 
-    # Public pages return 200 and include CSRF meta + app.js
-    for route in ["/", "/search", "/select", "/temp-upload", "/login"]:
+    expected_headings = {
+        "/": "Find anything in your PDFs.",
+        "/search": "Search Documents",
+        "/select": "Document Library",
+        "/temp-upload": "Search a PDF instantly.",
+        "/login": "Welcome back.",
+    }
+
+    # Public pages return 200 and include CSRF meta, confirmModal, and app.js
+    for route, heading in expected_headings.items():
         resp = isolated_client.get(route)
         assert resp.status_code == 200, f"Route {route} failed"
         html = resp.get_data(as_text=True)
         assert 'name="csrf-token"' in html
+        assert 'id="confirmModal"' in html
         assert "/static/style.css" in html
+        assert "/static/js/app.js" in html
+        assert heading in html
+
+    # Temp upload page reflects configured retention hours and max upload size
+    temp_html = isolated_client.get("/temp-upload").get_data(as_text=True)
+    assert "14 hours" in temp_html
+    assert "32 MB" in temp_html
 
     # Admin pages redirect to /login when unauthenticated
     for admin_route in ["/admin", "/upload", "/delete"]:
@@ -32,9 +48,15 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
     # Admin pages return 200 when logged in
     UserRepository.create("admin", "StrongAdminPass123!", is_admin=True)
     isolated_client.post("/api/auth/login", json={"username": "admin", "password": "StrongAdminPass123!"})
-    for admin_route in ["/admin", "/upload", "/delete"]:
+    admin_headings = {
+        "/admin": "Administration",
+        "/upload": "Upload PDF",
+        "/delete": "Manage Files",
+    }
+    for admin_route, heading in admin_headings.items():
         resp = isolated_client.get(admin_route)
         assert resp.status_code == 200
+        assert heading in resp.get_data(as_text=True)
 
 
 def test_performance_large_pdf_indexing_and_search_latency(isolated_client):

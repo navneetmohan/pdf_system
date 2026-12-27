@@ -225,7 +225,7 @@ pdf_system/
 ├── tests/
 │   └── test_core.py           # 34 tests: auth, categories, upload, search, validation
 │
-└── templates/ static/         # Existing frontend (unchanged)
+└── templates/ static/         # Redesigned SaaS UI (base.html + page templates, style.css, js/app.js)
 ```
 
 **Design rule:** Services never import from `api/`. Models never import from `services/` or `api/`. This makes services independently testable without HTTP and models testable without business logic.
