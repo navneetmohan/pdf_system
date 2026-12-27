@@ -181,7 +181,7 @@ def serve_file(file_id: int):
         return error("File not found on disk.", status=404)
 
     return send_file(
-        str(path),
+        str(path.resolve()),
         mimetype="application/pdf",
         as_attachment=False,
         download_name=file.original_name,

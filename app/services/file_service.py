@@ -203,4 +203,4 @@ def _resolve_file_path(file: File) -> Optional[Path]:
     else:
         return None
 
-    return p if p.exists() else None
+    return p.resolve() if p.exists() else None

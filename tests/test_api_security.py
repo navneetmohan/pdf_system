@@ -192,3 +192,23 @@ def test_xss_payload_in_pdf_is_escaped_in_snippet(isolated_client):
     assert "<img" not in snippet
     assert "&lt;script&gt;" in snippet
     assert "<mark>payload</mark>" in snippet
+
+
+def test_serve_file_with_relative_temp_folder(isolated_client, isolated_app, tmp_path, monkeypatch):
+    """Regression: relative TEMP_UPLOAD_FOLDER must resolve against CWD, not app.root_path."""
+    monkeypatch.chdir(tmp_path)
+    isolated_app.config["TEMP_UPLOAD_FOLDER"] = "rel_temp"
+
+    pdf = make_unique_pdf("relative_serve_test")
+    resp = isolated_client.post(
+        "/api/files/temp-upload",
+        data={"pdf": (io.BytesIO(pdf), "rel_test.pdf")},
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 201
+    file_id = resp.get_json()["file"]["id"]
+
+    serve_resp = isolated_client.get(f"/api/files/{file_id}/serve")
+    assert serve_resp.status_code == 200
+    assert serve_resp.content_type == "application/pdf"
+    assert serve_resp.data.startswith(b"%PDF-")
