@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -177,3 +178,67 @@ def index_file(file_id: int, file_path: str, app_context=None) -> tuple[int, str
         except Exception:
             logger.exception("Failed to record index failure for file_id=%s", file_id)
         raise
+
+
+_FTS_OPERATORS = frozenset({"AND", "OR", "NOT", "NEAR"})
+
+
+def extract_highlight_terms(query: str) -> list[str]:
+    """Extract clean search terms/phrases from an FTS5 query for PDF highlighting."""
+    if not query or not query.strip():
+        return []
+
+    terms: list[str] = []
+    seen: set[str] = set()
+
+    # Match quoted phrases or bare tokens
+    for match in re.finditer(r'"([^"]+)"|(\S+)', query):
+        raw = match.group(1) if match.group(1) is not None else match.group(2)
+        if match.group(1) is None and raw in _FTS_OPERATORS:
+            continue
+        cleaned = raw.rstrip("*").strip()
+        if not cleaned or len(cleaned) < 2 and not cleaned.isalnum():
+            continue
+        key = cleaned.lower()
+        if key not in seen:
+            seen.add(key)
+            terms.append(cleaned)
+    return terms
+
+
+def highlight_pdf_bytes(file_path: str, query: str) -> Optional[bytes]:
+    """
+    Return PDF bytes with yellow highlight annotations for matching search terms,
+    or None if highlighting is unavailable or no matches are found.
+    """
+    if _BACKEND != "pymupdf":
+        return None
+
+    terms = extract_highlight_terms(query)
+    if not terms:
+        return None
+
+    doc = None
+    try:
+        doc = fitz.open(file_path)
+        if doc.needs_pass:
+            return None
+
+        highlighted_count = 0
+        for page in doc:
+            for term in terms:
+                for rect in page.search_for(term):
+                    annot = page.add_highlight_annot(rect)
+                    annot.set_colors(stroke=(1.0, 0.94, 0.54))
+                    annot.update()
+                    highlighted_count += 1
+
+        if highlighted_count == 0:
+            return None
+        return doc.tobytes()
+    except Exception as e:
+        logger.warning("PDF highlight generation failed for %s: %s", file_path, e)
+        return None
+    finally:
+        if doc is not None:
+            doc.close()

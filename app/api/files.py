@@ -7,6 +7,7 @@ DELETE /api/files/<id>              — Delete (admin)
 GET    /api/files/<id>/status       — Index status
 GET    /api/files/<id>/serve        — Serve PDF bytes
 """
+import io
 import logging
 
 from flask import Blueprint, current_app, request, send_file
@@ -21,6 +22,7 @@ from ..services.file_service import (
     get_file_path,
     save_uploaded_file,
 )
+from ..services.pdf_service import highlight_pdf_bytes
 from ..utils.auth import get_current_user_id, log_action, require_admin
 from ..utils.responses import created, error, ok, paginated
 from ..utils.validation import validate_pagination
@@ -171,7 +173,7 @@ def get_status(file_id: int):
 
 @files_bp.route("/<int:file_id>/serve", methods=["GET"])
 def serve_file(file_id: int):
-    """GET /api/files/<id>/serve — Stream PDF bytes to client."""
+    """GET /api/files/<id>/serve — Stream PDF bytes to client (optionally highlighted for ?q=)."""
     file = FileRepository.get_by_id(file_id)
     if not file:
         return error("File not found.", status=404)
@@ -180,8 +182,20 @@ def serve_file(file_id: int):
     if not path or not path.exists():
         return error("File not found on disk.", status=404)
 
+    resolved_path = path.resolve()
+    query = request.args.get("q", "").strip()
+    if query and len(query) <= 500:
+        highlighted = highlight_pdf_bytes(str(resolved_path), query)
+        if highlighted is not None:
+            return send_file(
+                io.BytesIO(highlighted),
+                mimetype="application/pdf",
+                as_attachment=False,
+                download_name=file.original_name,
+            )
+
     return send_file(
-        str(path.resolve()),
+        str(resolved_path),
         mimetype="application/pdf",
         as_attachment=False,
         download_name=file.original_name,

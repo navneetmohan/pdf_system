@@ -349,7 +349,9 @@ function renderResults(data) {
         const pageNum = item.page || 1;
         // item.snippet is server-escaped by search_service._render_safe_snippet() with only <mark> tags
         const snippetHtml = item.snippet || '';
-        const serveUrl = `/api/files/${item.file_id}/serve#page=${pageNum}`;
+        const activeQuery = (data.query || lastQuery || '').trim();
+        const qParam = activeQuery ? `?q=${encodeURIComponent(activeQuery)}` : '';
+        const serveUrl = `/api/files/${item.file_id}/serve${qParam}#page=${pageNum}`;
 
         row.innerHTML = `
             <div class="result-row-head">
