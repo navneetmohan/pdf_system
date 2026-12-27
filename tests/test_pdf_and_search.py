@@ -181,14 +181,16 @@ def test_serve_file_with_query_highlights_pdf(isolated_client):
     assert resp_hl.status_code == 200
     assert resp_hl.content_type == "application/pdf"
     doc_hl = fitz.open(stream=resp_hl.data, filetype="pdf")
-    annots = list(doc_hl[0].annots() or [])
+    page_hl = doc_hl[0]
+    annot_types = [a.type[1] for a in page_hl.annots()]
     doc_hl.close()
-    assert len(annots) >= 2
-    assert all(a.type[1] == "Highlight" for a in annots)
+    assert len(annot_types) >= 2
+    assert all(t == "Highlight" for t in annot_types)
 
     # Without ?q -> original PDF has 0 annotations
     resp_orig = isolated_client.get(f"/api/files/{file_id}/serve")
     assert resp_orig.status_code == 200
     doc_orig = fitz.open(stream=resp_orig.data, filetype="pdf")
-    assert len(list(doc_orig[0].annots() or [])) == 0
+    page_orig = doc_orig[0]
+    assert len(list(page_orig.annots())) == 0
     doc_orig.close()
