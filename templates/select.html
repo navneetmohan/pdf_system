@@ -39,8 +39,16 @@
     </div>
 </div>
 
+<div id="folderStrip" class="folder-strip" aria-label="Document collections"></div>
+
 <div id="loadingIndicator" class="state-box">
-    <div class="spinner" style="color: var(--accent); margin-bottom: 10px;"></div>
+    <div style="margin-bottom: 12px;">
+        <span class="lattice-loader" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+        </span>
+    </div>
     <div class="state-title">Loading documents...</div>
 </div>
 
@@ -112,17 +120,58 @@ async function loadCategories() {
         const res = await fetch('/api/categories');
         if (res.ok) {
             const data = await res.json();
-            (data.categories || []).forEach((cat) => {
+            const cats = data.categories || [];
+            const strip = document.getElementById('folderStrip');
+            const folderSvg = '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>';
+
+            if (cats.length > 0 && strip) {
+                const allBtn = document.createElement('button');
+                allBtn.type = 'button';
+                allBtn.className = 'folder-chip active';
+                allBtn.dataset.catId = 'all';
+                allBtn.innerHTML = `${folderSvg}<span>All Collections</span>`;
+                allBtn.addEventListener('click', () => {
+                    categoryFilter.value = 'all';
+                    syncFolderChips();
+                    renderFiles();
+                });
+                strip.appendChild(allBtn);
+            }
+
+            cats.forEach((cat) => {
                 const opt = document.createElement('option');
                 opt.value = cat.id;
                 opt.textContent = `${cat.name} (${cat.file_count || 0})`;
                 categoryFilter.appendChild(opt);
+
+                if (strip) {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'folder-chip';
+                    chip.dataset.catId = String(cat.id);
+                    chip.innerHTML = `${folderSvg}<span>${escapeHtml(cat.name)}</span><span class="badge-neutral">${cat.file_count || 0}</span>`;
+                    chip.addEventListener('click', () => {
+                        categoryFilter.value = String(cat.id);
+                        syncFolderChips();
+                        renderFiles();
+                    });
+                    strip.appendChild(chip);
+                }
             });
         }
     } catch (err) {
         console.error('Failed to load categories:', err);
     }
 }
+
+function syncFolderChips() {
+    const val = categoryFilter.value;
+    document.querySelectorAll('#folderStrip .folder-chip').forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.catId === val);
+    });
+}
+
+categoryFilter.addEventListener('change', syncFolderChips);
 
 async function loadAllFiles() {
     const loading = document.getElementById('loadingIndicator');
@@ -229,9 +278,10 @@ function renderFiles() {
         gridWrap.style.display = 'grid';
         gridWrap.innerHTML = '';
 
-        files.forEach((f) => {
+        files.forEach((f, idx) => {
             const card = document.createElement('div');
-            card.className = 'doc-grid-card';
+            card.className = 'spotlight-card doc-grid-card animated-list-item';
+            card.style.animationDelay = `${idx * 30}ms`;
             const name = f.original_name || f.filename;
             const serveUrl = `/api/files/${f.id}/serve`;
             const searchUrl = `/search?file_id=${f.id}`;

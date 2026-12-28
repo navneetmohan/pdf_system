@@ -52,10 +52,24 @@
     </div>
 
     <div id="statusCard" class="state-box" style="display: none;">
-        <div id="statusSpinner" class="spinner" style="color: var(--accent); margin-bottom: 12px;"></div>
+        <div id="statusLoader" style="margin-bottom: 14px;">
+            <span class="lattice-loader" aria-hidden="true">
+                <span></span><span></span><span></span>
+                <span></span><span></span><span></span>
+                <span></span><span></span><span></span>
+            </span>
+        </div>
         <h2 id="statusHeading" class="state-title">Processing document...</h2>
         <p id="statusDetails" class="state-desc">Extracting text and building the full-text search index.</p>
-        <p id="expiryNote" class="input-hint" style="margin-top: 10px; display: none;"></p>
+
+        <div id="processingStepper" class="stepper" style="margin-top: 20px; text-align: left;">
+            <div class="step-item done" data-step="uploaded"><div class="step-num">01</div><div class="step-title">Uploaded</div></div>
+            <div class="step-item active" data-step="extracting"><div class="step-num">02</div><div class="step-title">Extracting</div></div>
+            <div class="step-item" data-step="indexing"><div class="step-num">03</div><div class="step-title">Indexing</div></div>
+            <div class="step-item" data-step="ready"><div class="step-num">04</div><div class="step-title">Ready</div></div>
+        </div>
+
+        <p id="expiryNote" class="input-hint" style="margin-top: 14px; display: none;"></p>
 
         <div id="statusActions" style="display: none; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
             <a id="searchFileBtn" href="#" class="btn btn-primary btn-sm">Search This Document</a>
@@ -202,14 +216,34 @@ document.getElementById('tempUploadForm').addEventListener('submit', (e) => {
     xhr.send(formData);
 });
 
+function updateProcessingStepper(status) {
+    const steps = document.querySelectorAll('#processingStepper .step-item');
+    steps.forEach((el) => { el.className = 'step-item'; });
+    const get = (name) => document.querySelector(`#processingStepper [data-step="${name}"]`);
+    if (status === 'pending') {
+        get('uploaded').classList.add('done');
+        get('extracting').classList.add('active');
+    } else if (status === 'processing') {
+        get('uploaded').classList.add('done');
+        get('extracting').classList.add('done');
+        get('indexing').classList.add('active');
+    } else if (status === 'indexed') {
+        steps.forEach((el) => el.classList.add('done'));
+    } else if (status === 'failed') {
+        get('uploaded').classList.add('done');
+        get('ready').classList.add('failed');
+    }
+}
+
 function startPolling(fileId, name, expiresAt) {
     document.getElementById('uploadCard').style.display = 'none';
     const statusCard = document.getElementById('statusCard');
     statusCard.style.display = 'block';
-    document.getElementById('statusSpinner').style.display = 'inline-block';
+    document.getElementById('statusLoader').style.display = 'block';
     document.getElementById('statusHeading').textContent = `Indexing "${name}"...`;
     document.getElementById('statusDetails').textContent = 'Extracting text and preparing full-text search index.';
     document.getElementById('statusActions').style.display = 'none';
+    updateProcessingStepper('pending');
 
     if (expiresAt) {
         const expEl = document.getElementById('expiryNote');
@@ -223,9 +257,10 @@ function startPolling(fileId, name, expiresAt) {
             const res = await fetch(`/api/files/${fileId}/status`);
             if (!res.ok) return;
             const st = await res.json();
+            updateProcessingStepper(st.index_status);
             if (st.index_status === 'indexed') {
                 clearInterval(pollInterval);
-                document.getElementById('statusSpinner').style.display = 'none';
+                document.getElementById('statusLoader').style.display = 'none';
                 document.getElementById('statusHeading').textContent = 'Ready to search';
                 document.getElementById('statusDetails').textContent = `"${name}" (${st.page_count || 1} pages) is indexed and ready.`;
                 document.getElementById('searchFileBtn').href = `/search?file_id=${fileId}`;
@@ -236,7 +271,7 @@ function startPolling(fileId, name, expiresAt) {
                 showToast('Document indexed successfully.', 'success');
             } else if (st.index_status === 'failed') {
                 clearInterval(pollInterval);
-                document.getElementById('statusSpinner').style.display = 'none';
+                document.getElementById('statusLoader').style.display = 'none';
                 document.getElementById('statusHeading').textContent = 'Indexing failed';
                 document.getElementById('statusDetails').textContent = st.index_error || 'The PDF could not be parsed.';
                 document.getElementById('searchFileBtn').style.display = 'none';

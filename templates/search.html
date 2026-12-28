@@ -18,8 +18,8 @@
             type="text"
             id="query"
             class="search-box-input"
-            placeholder="Search keywords, &quot;exact phrases&quot;, prefixes (term*), or boolean (AND, OR, NOT)..."
-            aria-label="Search query"
+            placeholder="Search across your documents..."
+            aria-label="Search across your documents"
             autocomplete="off"
             required
             autofocus
@@ -58,7 +58,13 @@
 </form>
 
 <div id="loadingIndicator" class="state-box" style="display: none;">
-    <div class="spinner" style="color: var(--accent); margin-bottom: 10px;"></div>
+    <div style="margin-bottom: 12px;">
+        <span class="lattice-loader" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+        </span>
+    </div>
     <div class="state-title">Searching documents...</div>
     <p class="state-desc">Running full-text search and ranking results.</p>
 </div>
@@ -66,6 +72,11 @@
 <div id="resultsMeta" class="results-meta" style="display: none;">
     <span id="resultsCount">0 results</span>
     <span id="resultsQueryMeta"></span>
+</div>
+
+<div id="sourceStack" class="source-stack" style="display: none;" aria-label="Matched document sources">
+    <div class="source-stack-label">Sources</div>
+    <div id="sourceStackList" class="source-stack-list"></div>
 </div>
 
 <div id="resultsContainer"></div>
@@ -337,28 +348,55 @@ function renderResults(data) {
         return;
     }
 
+    const sourceStack = document.getElementById('sourceStack');
+    const sourceStackList = document.getElementById('sourceStackList');
+    sourceStack.style.display = 'none';
+    sourceStackList.innerHTML = '';
+
+    const activeQuery = (data.query || lastQuery || '').trim();
+    const qParam = activeQuery ? `?q=${encodeURIComponent(activeQuery)}` : '';
+
+    // Source Stack from actual search results
+    const seenSources = new Set();
+    results.slice(0, 8).forEach((item) => {
+        const key = `${item.file_id}:${item.page || 1}`;
+        if (seenSources.has(key)) return;
+        seenSources.add(key);
+        const docName = item.original_name || item.filename || `File #${item.file_id}`;
+        const pageNum = item.page || 1;
+        const a = document.createElement('a');
+        a.className = 'source-pill';
+        a.href = `/api/files/${item.file_id}/serve${qParam}#page=${pageNum}`;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.innerHTML = `<span>${escapeHtml(docName)}</span><span class="source-pill-page">p.${pageNum}</span>`;
+        sourceStackList.appendChild(a);
+    });
+    if (seenSources.size > 0) {
+        sourceStack.style.display = 'block';
+    }
+
     const list = document.createElement('div');
     list.className = 'results-list';
 
-    results.forEach((item) => {
+    results.forEach((item, idx) => {
         const row = document.createElement('article');
-        row.className = 'result-row';
+        row.className = 'spotlight-card result-row animated-list-item';
+        row.style.animationDelay = `${idx * 35}ms`;
 
         const docName = item.original_name || item.filename || `File #${item.file_id}`;
         const catName = item.category || 'Temporary';
         const pageNum = item.page || 1;
         // item.snippet is server-escaped by search_service._render_safe_snippet() with only <mark> tags
         const snippetHtml = item.snippet || '';
-        const activeQuery = (data.query || lastQuery || '').trim();
-        const qParam = activeQuery ? `?q=${encodeURIComponent(activeQuery)}` : '';
         const serveUrl = `/api/files/${item.file_id}/serve${qParam}#page=${pageNum}`;
 
         row.innerHTML = `
             <div class="result-row-head">
                 <div class="result-row-title-wrap">
                     <a href="${serveUrl}" target="_blank" rel="noopener" class="result-row-title">${escapeHtml(docName)}</a>
-                    <span class="badge badge-neutral">Page ${pageNum}</span>
-                    <span class="badge badge-neutral">${escapeHtml(catName)}</span>
+                    <span class="badge-neutral">Page ${pageNum}</span>
+                    <span class="badge-neutral">${escapeHtml(catName)}</span>
                 </div>
                 <div class="row-actions">
                     <button type="button" class="btn btn-ghost btn-sm filter-file-btn" data-file-id="${item.file_id}">Filter to file</button>

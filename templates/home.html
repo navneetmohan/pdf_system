@@ -1,131 +1,204 @@
 {% extends "base.html" %}
-{% block title %}PDF Search — Find anything in your PDFs{% endblock %}
+{% block title %}PDF System — Intelligent Document Management{% endblock %}
 
-{% block content %}
-<section class="hero-section">
-    <h1 class="hero-title">Find anything in your PDFs.</h1>
-    <p class="hero-subtitle">Search across your documents instantly with powerful full-text search.</p>
+{% block body_bg %}{% endblock %}
 
-    <form id="quickSearchForm" class="hero-search-form" role="search">
-        <div class="search-box">
-            <svg class="icon icon-md" style="color: var(--text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg>
-            <input
-                type="text"
-                id="quickQuery"
-                class="search-box-input"
-                placeholder="Search documents, keywords or exact phrases..."
-                aria-label="Search documents, keywords or exact phrases"
-                autocomplete="off"
-                required
-            >
-            <button type="button" id="quickClearBtn" class="search-clear-btn" aria-label="Clear search">
-                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-            <kbd class="kbd-hint" title="Press / to focus">/</kbd>
-            <button type="submit" id="quickSearchBtn" class="btn btn-primary">Search</button>
+{% block main_wrapper %}
+<main class="page-main-full">
+    <!-- SECTION B: HERO WITH CIRCUIT FLASH -->
+    <section class="hero-wrapper" aria-label="Introduction">
+        <canvas id="circuitFlashCanvas" class="circuit-flash-canvas" aria-hidden="true"></canvas>
+        <div class="hero-overlay" aria-hidden="true"></div>
+
+        <div class="hero-content">
+            <div class="hero-eyebrow">INTELLIGENT DOCUMENT MANAGEMENT</div>
+            <h1 class="hero-title" data-split-text data-split-highlight="Understood.">
+                Your Documents. Understood.
+            </h1>
+            <p class="hero-subtitle">
+                A smarter way to manage, search and retrieve information from your PDF documents. Upload your files and discover relevant information through intelligent document search.
+            </p>
+
+            <form id="quickSearchForm" class="hero-search-form" role="search">
+                <div class="search-box">
+                    <svg class="icon icon-md" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input
+                        type="text"
+                        id="quickQuery"
+                        class="search-box-input"
+                        placeholder="Search across your documents..."
+                        aria-label="Search across your documents"
+                        autocomplete="off"
+                        required
+                    >
+                    <button type="button" id="quickClearBtn" class="search-clear-btn" aria-label="Clear search">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                    <kbd class="kbd-hint" title="Press / to focus">/</kbd>
+                    <button type="submit" id="quickSearchBtn" class="btn btn-primary btn-sm">Search</button>
+                </div>
+            </form>
+
+            <div class="hero-ctas">
+                <a href="{{ url_for('views.upload_page') if current_user_is_admin else url_for('views.temp_upload_page') }}" class="btn btn-primary btn-lg">
+                    Upload Documents
+                </a>
+                <a href="#features" class="btn btn-secondary btn-lg">
+                    Explore Features
+                </a>
+            </div>
         </div>
-    </form>
+    </section>
 
-    <div class="hero-capabilities" aria-label="Search capabilities">
-        <span class="cap-item">Full-text search</span>
-        <span class="cap-dot" aria-hidden="true"></span>
-        <span class="cap-item">Phrase matching</span>
-        <span class="cap-dot" aria-hidden="true"></span>
-        <span class="cap-item">Relevant results</span>
-    </div>
-</section>
+    <!-- SECTION C: FEATURES SHOWCASE (MAGIC BENTO + SPOTLIGHT CARDS) -->
+    <section id="features" class="home-section reveal" aria-label="Features">
+        <div class="container-inner">
+            <div class="section-header-center">
+                <h2 class="section-heading">Built for fast, accurate <span class="gradient-text">document retrieval</span></h2>
+                <p class="section-subheading">Upload PDFs, index every page automatically, and pinpoint exact passages in milliseconds.</p>
+            </div>
 
-<!-- Document Statistics -->
-<section aria-label="Library statistics" class="metrics-strip" id="metricsStrip">
-    <div class="metric-cell">
-        <span class="metric-label">Total Documents</span>
-        <span id="statFiles" class="metric-value">—</span>
-    </div>
-    <div class="metric-cell">
-        <span class="metric-label">Categories</span>
-        <span id="statCategories" class="metric-value">—</span>
-    </div>
-    <div class="metric-cell">
-        <span class="metric-label">Indexed Pages</span>
-        <span id="statPages" class="metric-value">—</span>
-    </div>
-</section>
+            <div class="bento-grid">
+                <article class="spotlight-card bento-span-7">
+                    <div class="bento-icon" aria-hidden="true">
+                        <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <h3 class="card-title">Effortless PDF Upload</h3>
+                    <p class="bento-desc">Upload and manage your PDF documents through a simple drag-and-drop interface with automatic magic-byte validation and background indexing.</p>
+                </article>
 
-<section id="metricsEmpty" class="metrics-strip" style="display: none;">
-    <div class="metrics-empty">
-        <div>
-            <div style="font-weight: 600; color: var(--text-primary);">Your document library is empty.</div>
-            <div style="font-size: 13px; color: var(--text-secondary);">Upload your first PDF to get started.</div>
+                <article class="spotlight-card bento-span-5">
+                    <div class="bento-icon" aria-hidden="true">
+                        <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </div>
+                    <h3 class="card-title">Full-Text &amp; Phrase Search</h3>
+                    <p class="bento-desc">Find relevant information using keywords, exact quoted phrases, prefix wildcards, and boolean operators ranked with BM25.</p>
+                </article>
+
+                <article class="spotlight-card bento-span-5">
+                    <div class="bento-icon" aria-hidden="true">
+                        <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </div>
+                    <h3 class="card-title">Precise Text Retrieval</h3>
+                    <p class="bento-desc">Search document contents and jump directly to matching pages with highlighted excerpts.</p>
+                    <div class="bento-preview">
+                        "...follow the <mark>calibration</mark> checklist on page 12 before startup..."
+                    </div>
+                </article>
+
+                <article class="spotlight-card bento-span-7">
+                    <div class="bento-icon" aria-hidden="true">
+                        <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+                    </div>
+                    <h3 class="card-title">Everything Organized</h3>
+                    <p class="bento-desc">Keep your permanent library organized by category collections, or run instant one-off searches using auto-expiring temporary uploads.</p>
+                </article>
+            </div>
         </div>
-        {% if current_user_is_admin %}
-        <a href="{{ url_for('views.upload_page') }}" class="btn btn-primary btn-sm">Upload PDF</a>
-        {% else %}
-        <a href="{{ url_for('views.temp_upload_page') }}" class="btn btn-secondary btn-sm">Try Temporary Upload</a>
-        {% endif %}
-    </div>
-</section>
+    </section>
 
-<!-- Quick Access -->
-<section aria-label="Quick access">
-    <div class="grid-3">
-        <a href="{{ url_for('views.search_page') }}" class="action-card">
-            <div>
-                <div class="action-card-icon" aria-hidden="true">
-                    <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                </div>
-                <h2 class="card-title">Search Documents</h2>
-                <p class="action-card-desc">Find information across your indexed PDFs.</p>
+    <!-- SECTION D: HOW IT WORKS (STEPPER) -->
+    <section id="how-it-works" class="home-section home-section-alt reveal" aria-label="How it works">
+        <div class="container-inner">
+            <div class="section-header-center">
+                <h2 class="section-heading">How It Works</h2>
+                <p class="section-subheading">From raw PDF upload to ranked full-text retrieval in four automated stages.</p>
             </div>
-            <span class="action-card-link">Open Search →</span>
-        </a>
 
-        <a href="{{ url_for('views.select_page') }}" class="action-card">
-            <div>
-                <div class="action-card-icon" aria-hidden="true">
-                    <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <div class="stepper">
+                <div class="step-item">
+                    <div class="step-num">01 — UPLOAD</div>
+                    <h3 class="step-title">Upload</h3>
+                    <p class="step-desc">Upload your PDF documents permanently into categories or as temporary files.</p>
                 </div>
-                <h2 class="card-title">Document Library</h2>
-                <p class="action-card-desc">Browse documents and explore categories.</p>
-            </div>
-            <span class="action-card-link">Browse Library →</span>
-        </a>
-
-        <a href="{{ url_for('views.temp_upload_page') }}" class="action-card">
-            <div>
-                <div class="action-card-icon" aria-hidden="true">
-                    <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <div class="step-item">
+                    <div class="step-num">02 — EXTRACT</div>
+                    <h3 class="step-title">Extract</h3>
+                    <p class="step-desc">The system extracts text from every page while preserving page numbers.</p>
                 </div>
-                <h2 class="card-title">Temporary Upload</h2>
-                <p class="action-card-desc">Search individual PDFs without permanently adding them to the library.</p>
+                <div class="step-item">
+                    <div class="step-num">03 — INDEX</div>
+                    <h3 class="step-title">Index</h3>
+                    <p class="step-desc">Documents are indexed in the background for fast, ranked retrieval.</p>
+                </div>
+                <div class="step-item">
+                    <div class="step-num">04 — SEARCH</div>
+                    <h3 class="step-title">Search</h3>
+                    <p class="step-desc">Search through your documents and open matching pages with highlighted terms.</p>
+                </div>
             </div>
-            <span class="action-card-link">Upload PDF →</span>
-        </a>
-    </div>
-</section>
+        </div>
+    </section>
 
-<!-- Recent Documents -->
-<section id="recentSection" aria-label="Recent documents" style="display: none;">
-    <div class="section-row">
-        <h2 class="section-heading" style="margin-bottom: 0;">Recent Documents</h2>
-        <a href="{{ url_for('views.select_page') }}" class="section-link">View all →</a>
-    </div>
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Document</th>
-                    <th>Category</th>
-                    <th>Pages</th>
-                    <th>Uploaded</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody id="recentTbody"></tbody>
-        </table>
-    </div>
-</section>
+    <!-- SECTION E: DOCUMENT INTELLIGENCE SHOWCASE -->
+    <section class="home-section reveal" aria-label="Sample search preview">
+        <div class="container-inner">
+            <div class="section-header-center">
+                <h2 class="section-heading">Instant <span class="gradient-text">Search Precision</span></h2>
+                <p class="section-subheading">Sample Search Preview — see how matching passages and page references appear.</p>
+            </div>
+
+            <div class="spotlight-card" style="max-width: 780px; margin: 0 auto;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px;">
+                    <div style="display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-primary);">
+                        <svg class="icon icon-sm" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <span>"What are the employee training guidelines?"</span>
+                    </div>
+                    <span class="badge-neutral">Sample Demonstration</span>
+                </div>
+
+                <div class="result-row-head">
+                    <div class="result-row-title-wrap">
+                        <span class="result-row-title">Employee_Handbook.pdf</span>
+                        <span class="badge-neutral">Page 12</span>
+                        <span class="status-mark status-ready"><span class="status-dot"></span>Ready</span>
+                    </div>
+                    <a href="{{ url_for('views.search_page') }}" class="btn btn-secondary btn-sm">Try Live Search →</a>
+                </div>
+                <p class="result-snippet">
+                    All new team members must complete the <mark>employee</mark> <mark>training</mark> <mark>guidelines</mark> module within 14 days of onboarding, including security awareness and document handling procedures.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- RECENT DOCUMENTS (ACTUAL DB RECORDS WHEN PRESENT) -->
+    <section id="recentSection" class="home-section reveal" style="padding-top: 0; display: none;" aria-label="Recent documents">
+        <div class="container-inner">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                <h2 class="section-heading" style="font-size: 19px;">Recent Documents</h2>
+                <a href="{{ url_for('views.select_page') }}" style="font-size: 13px; color: var(--primary); font-weight: 500;">View all →</a>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Category</th>
+                            <th>Pages</th>
+                            <th>Uploaded</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION F: CALL TO ACTION -->
+    <section class="home-section" style="padding-top: 16px;" aria-label="Get started">
+        <div class="container-inner">
+            <div class="cta-box">
+                <h2 class="section-heading">Your Documents Are Ready to Be Discovered.</h2>
+                <p class="section-subheading" style="margin-bottom: 24px;">Bring your documents together and find the information you need.</p>
+                <a href="{{ url_for('views.search_page') }}" class="btn btn-primary btn-lg">Get Started</a>
+            </div>
+        </div>
+    </section>
+</main>
 {% endblock %}
 
 {% block scripts %}
@@ -155,65 +228,31 @@
         window.location.href = `/search?q=${encodeURIComponent(q)}`;
     });
 
-    async function loadHomeData() {
+    async function loadRecent() {
         try {
-            const [catsRes, filesRes] = await Promise.all([
-                fetch('/api/categories'),
-                fetch('/api/files?all=1&page_size=100'),
-            ]);
+            const res = await fetch('/api/files?all=1&page_size=5');
+            if (!res.ok) return;
+            const data = await res.json();
+            const recent = data.data || [];
+            if (recent.length === 0) return;
 
-            let catCount = 0;
-            if (catsRes.ok) {
-                const cData = await catsRes.json();
-                catCount = (cData.categories || []).length;
-            }
-
-            let files = [];
-            let totalFiles = 0;
-            if (filesRes.ok) {
-                const fData = await filesRes.json();
-                files = fData.data || [];
-                totalFiles = fData.pagination?.total ?? files.length;
-            }
-
-            if (totalFiles === 0) {
-                document.getElementById('metricsStrip').style.display = 'none';
-                document.getElementById('metricsEmpty').style.display = 'flex';
-                return;
-            }
-
-            const totalPages = files.reduce((acc, f) => acc + (f.page_count || 0), 0);
-            document.getElementById('statFiles').textContent = totalFiles.toLocaleString();
-            document.getElementById('statCategories').textContent = catCount.toLocaleString();
-            document.getElementById('statPages').textContent = totalPages.toLocaleString();
-
-            const recent = files.slice(0, 5);
-            if (recent.length > 0) {
-                const tbody = document.getElementById('recentTbody');
-                tbody.innerHTML = recent.map((f) => {
-                    const name = escapeHtml(f.original_name || f.filename);
-                    const cat = escapeHtml(f.category_slug || 'General');
-                    const pages = f.page_count ? `${f.page_count}` : '—';
-                    return `
-                        <tr>
-                            <td>
-                                <a href="/search?file_id=${f.id}" class="doc-name">${name}</a>
-                            </td>
-                            <td><span class="badge badge-neutral">${cat}</span></td>
-                            <td>${pages}</td>
-                            <td>${formatDate(f.created_at)}</td>
-                            <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
-                        </tr>
-                    `;
-                }).join('');
-                document.getElementById('recentSection').style.display = 'block';
-            }
+            const tbody = document.getElementById('recentTbody');
+            tbody.innerHTML = recent.map((f, idx) => `
+                <tr class="animated-list-item" style="animation-delay: ${idx * 45}ms;">
+                    <td><a href="/search?file_id=${f.id}" class="doc-name">${escapeHtml(f.original_name || f.filename)}</a></td>
+                    <td><span class="badge-neutral">${escapeHtml(f.category_slug || 'General')}</span></td>
+                    <td>${f.page_count ? f.page_count : '—'}</td>
+                    <td>${formatDate(f.created_at)}</td>
+                    <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
+                </tr>
+            `).join('');
+            document.getElementById('recentSection').style.display = 'block';
         } catch (err) {
-            console.warn('Failed to load home data:', err);
+            console.warn('Recent documents load skipped:', err);
         }
     }
 
-    loadHomeData();
+    loadRecent();
 })();
 </script>
 {% endblock %}

@@ -11,14 +11,14 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
     from app.models.user_model import UserRepository
 
     expected_headings = {
-        "/": "Find anything in your PDFs.",
+        "/": "Your Documents. Understood.",
         "/search": "Search Documents",
         "/select": "Document Library",
         "/temp-upload": "Search a PDF instantly.",
         "/login": "Welcome back.",
     }
 
-    # Public pages return 200 and include CSRF meta, confirmModal, and app.js
+    # Public pages return 200 and include CSRF meta, confirmModal, and app.js + effects.js
     for route, heading in expected_headings.items():
         resp = isolated_client.get(route)
         assert resp.status_code == 200, f"Route {route} failed"
@@ -27,7 +27,11 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
         assert 'id="confirmModal"' in html
         assert "/static/style.css" in html
         assert "/static/js/app.js" in html
+        assert "/static/js/effects.js" in html
         assert heading in html
+
+    # Homepage includes Circuit Flash canvas
+    assert 'id="circuitFlashCanvas"' in isolated_client.get("/").get_data(as_text=True)
 
     # Temp upload page reflects configured retention hours and max upload size
     temp_html = isolated_client.get("/temp-upload").get_data(as_text=True)
@@ -41,7 +45,7 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
         assert "/login" in resp.headers["Location"]
 
     # Static assets
-    for asset in ["/static/style.css", "/static/js/app.js", "/static/js/logout.js"]:
+    for asset in ["/static/style.css", "/static/js/app.js", "/static/js/effects.js", "/static/js/logout.js"]:
         resp = isolated_client.get(asset)
         assert resp.status_code == 200
 

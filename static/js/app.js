@@ -107,26 +107,39 @@ function formatDate(isoStr) {
 
 function renderStatusBadge(status, isTemp = false) {
   const safe = escapeHtml(status || 'pending');
-  let cls = 'badge-neutral';
+  let cls = 'status-pending';
   let label = safe;
   if (status === 'indexed') {
-    cls = 'badge-indexed';
-    label = 'Indexed';
+    cls = 'status-ready';
+    label = 'Ready';
   } else if (status === 'processing') {
-    cls = 'badge-processing';
+    cls = 'status-processing';
     label = 'Processing';
   } else if (status === 'pending') {
-    cls = 'badge-pending';
-    label = 'Uploaded';
+    cls = 'status-pending';
+    label = 'Pending';
   } else if (status === 'failed') {
-    cls = 'badge-failed';
+    cls = 'status-failed';
     label = 'Failed';
   }
-  let html = `<span class="badge ${cls}"><span class="badge-dot"></span>${label}</span>`;
+  let html = `<span class="status-mark ${cls}"><span class="status-dot" aria-hidden="true"></span>${label}</span>`;
   if (isTemp) {
-    html += ` <span class="badge badge-neutral">Temp</span>`;
+    html += ` <span class="badge-neutral">Temp</span>`;
   }
   return html;
+}
+
+function renderLatticeLoader(label = 'Processing...') {
+  return `
+    <div style="display:inline-flex;align-items:center;gap:10px;">
+      <span class="lattice-loader" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </span>
+      <span>${escapeHtml(label)}</span>
+    </div>
+  `;
 }
 
 /**
