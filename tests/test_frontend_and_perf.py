@@ -11,7 +11,7 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
     from app.models.user_model import UserRepository
 
     expected_headings = {
-        "/": "Your documents. A clearer way to understand them.",
+        "/": "PDF System",
         "/search": "What are you looking for?",
         "/select": "Your Workspace",
         "/temp-upload": "Bring your documents in.",
@@ -30,9 +30,11 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
         assert "/static/js/effects.js" in html
         assert heading in html
 
-    # Editorial homepage includes expected sections and no futuristic Circuit Flash canvas
+    # Editorial homepage includes TechText wordmark and expected sections
     home_html = isolated_client.get("/").get_data(as_text=True)
-    assert 'id="circuitFlashCanvas"' not in home_html
+    assert 'id="techTextWordmark"' in home_html
+    assert "/static/css/TechText.css" in home_html
+    assert "/static/js/tech-text.js" in home_html
     assert "Make room for clarity." in home_html
 
     # Temp upload page reflects configured retention hours and max upload size
@@ -47,7 +49,14 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
         assert "/login" in resp.headers["Location"]
 
     # Static assets
-    for asset in ["/static/style.css", "/static/js/app.js", "/static/js/effects.js", "/static/js/logout.js"]:
+    for asset in [
+        "/static/style.css",
+        "/static/css/TechText.css",
+        "/static/js/app.js",
+        "/static/js/effects.js",
+        "/static/js/tech-text.js",
+        "/static/js/logout.js",
+    ]:
         resp = isolated_client.get(asset)
         assert resp.status_code == 200
 

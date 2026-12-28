@@ -1,19 +1,24 @@
 {% extends "base.html" %}
 {% block title %}PDF System — Document Intelligence, Refined{% endblock %}
 
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/TechText.css') }}">
+{% endblock %}
+
 {% block main_wrapper %}
 <main class="page-main-full">
-    <!-- SECTION A: EDITORIAL HERO -->
+    <!-- SECTION A: EDITORIAL HERO WITH TECHTEXT WORDMARK -->
     <section class="editorial-hero" aria-label="Introduction">
-        <div class="container-inner">
+        <div class="container-inner" style="text-align: center;">
             <div class="eyebrow">DOCUMENT INTELLIGENCE, REFINED.</div>
-            <h1 class="hero-title" data-split-text data-split-highlight="clearer">
-                Your documents. A clearer way to understand them.
-            </h1>
-            <p class="hero-subtitle">
+            <div id="techTextWordmark" class="tech-text-container" style="margin: 14px auto 8px;">
+                <canvas class="tech-text-canvas" aria-hidden="true"></canvas>
+                <h1 class="sr-only">PDF System</h1>
+            </div>
+            <p class="hero-subtitle" style="margin-left: auto; margin-right: auto;">
                 A thoughtful way to organize, search and retrieve information from your PDF documents. Bring your files together and find what matters, without the clutter.
             </p>
-            <div class="hero-actions">
+            <div class="hero-actions" style="justify-content: center;">
                 <a href="{{ url_for('views.select_page') }}" class="btn btn-primary btn-lg">Explore Your Documents</a>
                 <a href="#how-it-works" class="btn btn-secondary btn-lg">Discover How It Works</a>
             </div>
@@ -142,6 +147,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/tech-text.js') }}"></script>
 <script>
 document.getElementById('quickSearchForm').addEventListener('submit', (e) => {
     e.preventDefault();
