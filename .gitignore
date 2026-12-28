@@ -67,3 +67,4 @@ coverage/
 htmlcov/
 .pytest_cache/
 
+linkedin_showcase/screenshot_report.md
