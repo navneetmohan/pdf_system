@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Manage Files — PDF Search{% endblock %}
+{% block title %}Manage Files — PDF System{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Manage Files</h1>
+        <div class="eyebrow">Administration</div>
+        <h1 class="page-title" style="margin-top: 8px;">Manage Files</h1>
         <p class="page-subtitle">Review stored documents and permanently remove files and their search index entries.</p>
     </div>
-    <a href="{{ url_for('views.admin_page') }}" class="btn btn-secondary btn-sm">Back to Administration</a>
+    <a href="{{ url_for('views.admin_page') }}" class="btn-link">Back to Administration</a>
 </div>
 
 <div class="toolbar">
@@ -20,8 +21,7 @@
 </div>
 
 <div id="loadingIndicator" class="state-box">
-    <div class="spinner" style="color: var(--accent); margin-bottom: 10px;"></div>
-    <div class="state-title">Loading documents...</div>
+    <div class="meta-text">Loading documents...</div>
 </div>
 
 <div id="tableWrap" class="table-wrap" style="display: none;">
@@ -29,11 +29,9 @@
         <thead>
             <tr>
                 <th>Document</th>
-                <th>Category</th>
-                <th>Size</th>
-                <th>Pages</th>
+                <th>Date Added</th>
+                <th>File Size</th>
                 <th>Status</th>
-                <th>Uploaded</th>
                 <th style="text-align: right;">Actions</th>
             </tr>
         </thead>
@@ -42,9 +40,6 @@
 </div>
 
 <div id="emptyFiles" class="state-box" style="display: none;">
-    <div class="state-icon" aria-hidden="true">
-        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-    </div>
     <h2 class="state-title">No matching documents</h2>
     <p class="state-desc">There are no permanent documents matching your current filter.</p>
 </div>
@@ -133,17 +128,15 @@ function renderFiles() {
         tr.innerHTML = `
             <td>
                 <a href="${serveUrl}" target="_blank" rel="noopener" class="doc-name">${escapeHtml(docName)}</a>
-                <div class="doc-meta-sub">${escapeHtml(f.filename)}</div>
+                <div class="meta-text">${escapeHtml(f.category_slug || 'General')}${f.page_count ? ` · ${f.page_count} pages` : ''}</div>
             </td>
-            <td><span class="badge badge-neutral">${escapeHtml(f.category_slug || 'General')}</span></td>
-            <td>${formatBytes(f.file_size)}</td>
-            <td>${f.page_count ? f.page_count : '—'}</td>
-            <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
             <td>${formatDate(f.created_at)}</td>
+            <td>${formatBytes(f.file_size)}</td>
+            <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
             <td style="text-align: right;">
                 <div class="row-actions">
-                    <a href="${serveUrl}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Open</a>
-                    <button type="button" class="btn btn-danger btn-sm delete-file-btn" data-id="${f.id}" data-name="${escapeHtml(docName)}">Delete</button>
+                    <a href="${serveUrl}" target="_blank" rel="noopener" class="btn-link">Open</a>
+                    <button type="button" class="btn-link delete-file-btn" data-id="${f.id}" data-name="${escapeHtml(docName)}">Delete</button>
                 </div>
             </td>
         `;

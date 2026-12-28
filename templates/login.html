@@ -1,25 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Sign in — PDF Search{% endblock %}
+{% block title %}Sign in — PDF System{% endblock %}
 
 {% block content %}
 <div class="auth-shell">
-    <div class="auth-card">
-        {% if current_user_id %}
-        <div style="text-align: center;">
-            <h1 class="section-heading" style="margin-bottom: 6px;">Already signed in</h1>
-            <p style="color: var(--text-secondary); font-size: 13.5px; margin-bottom: 20px;">
-                Signed in as <strong>{{ current_username }}</strong>{% if current_user_is_admin %} (Admin){% endif %}.
-            </p>
-            <div style="display: flex; gap: 8px; justify-content: center;">
-                <a href="{{ url_for('views.index') }}" class="btn btn-primary btn-sm">Go to Home</a>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="logout()">Sign out</button>
-            </div>
-        </div>
-        {% else %}
-        <h1 style="font-size: 24px; font-weight: 600; letter-spacing: -0.02em;">Welcome back.</h1>
-        <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px; margin-bottom: 24px;">
-            Sign in to manage your document library.
+    {% if current_user_id %}
+    <div style="text-align: center; padding: 32px 0; border-top: 1px solid var(--border-thin); border-bottom: 1px solid var(--border-thin);">
+        <h1 class="page-title" style="font-size: 34px;">Already signed in</h1>
+        <p class="page-subtitle" style="margin: 10px auto 24px;">
+            Signed in as <strong>{{ current_username }}</strong>{% if current_user_is_admin %} (Admin){% endif %}.
         </p>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <a href="{{ url_for('views.index') }}" class="btn btn-primary btn-sm">Go to Home</a>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="logout()">Sign out</button>
+        </div>
+    </div>
+    {% else %}
+    <div style="padding: 36px 0; border-top: 1px solid var(--border-thin); border-bottom: 1px solid var(--border-thin);">
+        <div class="eyebrow">Account</div>
+        <h1 class="page-title" style="font-size: 38px; margin-top: 8px;">Welcome back.</h1>
+        <p class="page-subtitle" style="margin-bottom: 28px;">Sign in to manage your workspace.</p>
 
         <form id="loginForm" novalidate>
             <div class="form-group">
@@ -32,17 +31,17 @@
                 <div class="input-wrap">
                     <input type="password" id="password" name="password" class="input" placeholder="Enter your password" autocomplete="current-password" required>
                     <button type="button" id="togglePwBtn" class="input-trailing-btn" aria-label="Show password" aria-pressed="false">
-                        <svg id="eyeIcon" class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg id="eyeIcon" class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
                 </div>
             </div>
 
-            <div id="loginError" class="alert alert-error" role="alert" style="display: none; margin-bottom: 16px;"></div>
+            <div id="loginError" class="alert alert-error" role="alert" style="display: none; margin-bottom: 18px;"></div>
 
             <button type="submit" id="loginBtn" class="btn btn-primary btn-block">Sign in</button>
         </form>
-        {% endif %}
     </div>
+    {% endif %}
 </div>
 {% endblock %}
 
@@ -76,12 +75,12 @@
         errEl.style.display = 'none';
         if (!username || !password) {
             errEl.textContent = 'Please enter both username and password.';
-            errEl.style.display = 'flex';
+            errEl.style.display = 'block';
             return;
         }
 
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;"></span> Signing in...';
+        btn.textContent = 'Signing in...';
 
         try {
             const resp = await fetch('/api/auth/login', {
@@ -93,7 +92,7 @@
             const data = await resp.json().catch(() => ({}));
             if (!resp.ok) {
                 errEl.textContent = data.error || 'Invalid username or password.';
-                errEl.style.display = 'flex';
+                errEl.style.display = 'block';
                 btn.disabled = false;
                 btn.textContent = 'Sign in';
                 return;
@@ -101,7 +100,7 @@
             window.location.href = '/';
         } catch (err) {
             errEl.textContent = 'Unable to reach the server. Please try again.';
-            errEl.style.display = 'flex';
+            errEl.style.display = 'block';
             btn.disabled = false;
             btn.textContent = 'Sign in';
         }

@@ -41,12 +41,12 @@ function getCsrfToken() {
 
 function _toastIconSvg(type) {
   if (type === 'success') {
-    return '<svg class="icon" style="color:var(--success)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
   }
   if (type === 'error') {
-    return '<svg class="icon" style="color:var(--error)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
   }
-  return '<svg class="icon" style="color:var(--accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
 }
 
 function showToast(message, type = 'info', duration = 4000) {
@@ -124,22 +124,13 @@ function renderStatusBadge(status, isTemp = false) {
   }
   let html = `<span class="status-mark ${cls}"><span class="status-dot" aria-hidden="true"></span>${label}</span>`;
   if (isTemp) {
-    html += ` <span class="badge-neutral">Temp</span>`;
+    html += ` <span class="meta-text">(Temp)</span>`;
   }
   return html;
 }
 
 function renderLatticeLoader(label = 'Processing...') {
-  return `
-    <div style="display:inline-flex;align-items:center;gap:10px;">
-      <span class="lattice-loader" aria-hidden="true">
-        <span></span><span></span><span></span>
-        <span></span><span></span><span></span>
-        <span></span><span></span><span></span>
-      </span>
-      <span>${escapeHtml(label)}</span>
-    </div>
-  `;
+  return `<span class="meta-text">${escapeHtml(label)}</span>`;
 }
 
 /**

@@ -1,34 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Search Documents — PDF Search{% endblock %}
+{% block title %}Search — PDF System{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Search Documents</h1>
-        <p class="page-subtitle">Find relevant information across your indexed document collection.</p>
+        <div class="eyebrow">Retrieval</div>
+        <h1 class="page-title" style="margin-top: 8px;">What are you looking for?</h1>
+        <p class="page-subtitle">Search across your documents to find the information you need.</p>
     </div>
 </div>
 
 <form id="searchForm" role="search">
-    <div class="search-box">
-        <svg class="icon icon-md" style="color: var(--text-muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <div class="search-bar-editorial">
+        <svg class="icon icon-md" style="color: var(--earth);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
         <input
             type="text"
             id="query"
-            class="search-box-input"
-            placeholder="Search across your documents..."
-            aria-label="Search across your documents"
+            class="search-bar-input"
+            placeholder="Ask something about your documents..."
+            aria-label="Ask something about your documents"
             autocomplete="off"
             required
             autofocus
         >
         <button type="button" id="clearSearchBtn" class="search-clear-btn" aria-label="Clear search">
-            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
-        <kbd class="kbd-hint" title="Press / to focus">/</kbd>
-        <button type="submit" id="searchBtn" class="btn btn-primary">Search</button>
+        <button type="submit" id="searchBtn" class="btn btn-primary btn-sm">Search</button>
     </div>
 
     <div class="search-filter-bar">
@@ -58,15 +58,8 @@
 </form>
 
 <div id="loadingIndicator" class="state-box" style="display: none;">
-    <div style="margin-bottom: 12px;">
-        <span class="lattice-loader" aria-hidden="true">
-            <span></span><span></span><span></span>
-            <span></span><span></span><span></span>
-            <span></span><span></span><span></span>
-        </span>
-    </div>
-    <div class="state-title">Searching documents...</div>
-    <p class="state-desc">Running full-text search and ranking results.</p>
+    <div class="state-title">Searching your documents...</div>
+    <p class="state-desc">Retrieving matching passages and page references.</p>
 </div>
 
 <div id="resultsMeta" class="results-meta" style="display: none;">
@@ -74,9 +67,8 @@
     <span id="resultsQueryMeta"></span>
 </div>
 
-<div id="sourceStack" class="source-stack" style="display: none;" aria-label="Matched document sources">
-    <div class="source-stack-label">Sources</div>
-    <div id="sourceStackList" class="source-stack-list"></div>
+<div id="sourceStack" class="source-stack" style="display: none;" aria-label="Retrieved sources">
+    <span class="source-stack-label">Sources:</span>
 </div>
 
 <div id="resultsContainer"></div>
@@ -88,11 +80,8 @@
 </div>
 
 <div id="emptyInitial" class="state-box">
-    <div class="state-icon" aria-hidden="true">
-        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    </div>
-    <h2 class="state-title">Enter a query to search</h2>
-    <p class="state-desc">Search by keywords, exact phrases in quotes, prefix wildcards (e.g. <code>report*</code>), or boolean operators (<code>AND</code>, <code>OR</code>, <code>NOT</code>).</p>
+    <h2 class="state-title">Begin your search.</h2>
+    <p class="state-desc">Enter keywords, exact phrases in quotes, prefix wildcards (<code>term*</code>), or boolean operators (<code>AND</code>, <code>OR</code>, <code>NOT</code>).</p>
 </div>
 {% endblock %}
 
@@ -116,6 +105,7 @@ clearBtn.addEventListener('click', () => {
     clearBtn.classList.remove('visible');
     document.getElementById('resultsContainer').innerHTML = '';
     document.getElementById('resultsMeta').style.display = 'none';
+    document.getElementById('sourceStack').style.display = 'none';
     document.getElementById('paginationWrap').style.display = 'none';
     document.getElementById('emptyInitial').style.display = 'block';
     queryInput.focus();
@@ -227,11 +217,13 @@ async function executeSearch(page = 1) {
     const emptyInitial = document.getElementById('emptyInitial');
     const loading = document.getElementById('loadingIndicator');
     const resultsMeta = document.getElementById('resultsMeta');
+    const sourceStack = document.getElementById('sourceStack');
     const paginationWrap = document.getElementById('paginationWrap');
     const searchBtn = document.getElementById('searchBtn');
 
     emptyInitial.style.display = 'none';
     resultsMeta.style.display = 'none';
+    sourceStack.style.display = 'none';
     paginationWrap.style.display = 'none';
     resultsContainer.innerHTML = '';
     loading.style.display = 'block';
@@ -325,6 +317,7 @@ function renderResults(data) {
     const meta = document.getElementById('resultsMeta');
     const countEl = document.getElementById('resultsCount');
     const queryMeta = document.getElementById('resultsQueryMeta');
+    const sourceStack = document.getElementById('sourceStack');
     const paginationWrap = document.getElementById('paginationWrap');
 
     const total = data.total || 0;
@@ -338,9 +331,6 @@ function renderResults(data) {
     if (results.length === 0) {
         container.innerHTML = `
             <div class="state-box">
-                <div class="state-icon" aria-hidden="true">
-                    <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                </div>
                 <h2 class="state-title">No matching documents found.</h2>
                 <p class="state-desc">Try different keywords or simplify your search query.</p>
             </div>
@@ -348,17 +338,13 @@ function renderResults(data) {
         return;
     }
 
-    const sourceStack = document.getElementById('sourceStack');
-    const sourceStackList = document.getElementById('sourceStackList');
-    sourceStack.style.display = 'none';
-    sourceStackList.innerHTML = '';
-
     const activeQuery = (data.query || lastQuery || '').trim();
     const qParam = activeQuery ? `?q=${encodeURIComponent(activeQuery)}` : '';
 
-    // Source Stack from actual search results
+    // Minimal inline source references from actual retrieved results
+    sourceStack.innerHTML = '<span class="source-stack-label">Sources:</span>';
     const seenSources = new Set();
-    results.slice(0, 8).forEach((item) => {
+    results.slice(0, 6).forEach((item) => {
         const key = `${item.file_id}:${item.page || 1}`;
         if (seenSources.has(key)) return;
         seenSources.add(key);
@@ -369,19 +355,17 @@ function renderResults(data) {
         a.href = `/api/files/${item.file_id}/serve${qParam}#page=${pageNum}`;
         a.target = '_blank';
         a.rel = 'noopener';
-        a.innerHTML = `<span>${escapeHtml(docName)}</span><span class="source-pill-page">p.${pageNum}</span>`;
-        sourceStackList.appendChild(a);
+        a.textContent = `${docName} · Page ${pageNum}`;
+        sourceStack.appendChild(a);
     });
-    if (seenSources.size > 0) {
-        sourceStack.style.display = 'block';
-    }
+    if (seenSources.size > 0) sourceStack.style.display = 'flex';
 
     const list = document.createElement('div');
     list.className = 'results-list';
 
     results.forEach((item, idx) => {
         const row = document.createElement('article');
-        row.className = 'spotlight-card result-row animated-list-item';
+        row.className = 'result-row animated-list-item';
         row.style.animationDelay = `${idx * 35}ms`;
 
         const docName = item.original_name || item.filename || `File #${item.file_id}`;
@@ -393,16 +377,13 @@ function renderResults(data) {
 
         row.innerHTML = `
             <div class="result-row-head">
-                <div class="result-row-title-wrap">
-                    <a href="${serveUrl}" target="_blank" rel="noopener" class="result-row-title">${escapeHtml(docName)}</a>
-                    <span class="badge-neutral">Page ${pageNum}</span>
-                    <span class="badge-neutral">${escapeHtml(catName)}</span>
-                </div>
+                <a href="${serveUrl}" target="_blank" rel="noopener" class="result-row-title">${escapeHtml(docName)}</a>
                 <div class="row-actions">
-                    <button type="button" class="btn btn-ghost btn-sm filter-file-btn" data-file-id="${item.file_id}">Filter to file</button>
+                    <button type="button" class="btn-link filter-file-btn" data-file-id="${item.file_id}">Search only this file</button>
                     <a href="${serveUrl}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open PDF</a>
                 </div>
             </div>
+            <div class="result-source-line">SOURCE: ${escapeHtml(docName)} · PAGE: ${pageNum} · ${escapeHtml(catName)}</div>
             <div class="result-snippet">${snippetHtml}</div>
         `;
         list.appendChild(row);
@@ -426,10 +407,9 @@ function renderResults(data) {
 function renderIndexingWarning(msg) {
     document.getElementById('resultsContainer').innerHTML = `
         <div class="state-box">
-            <div class="spinner" style="color: var(--warning); margin-bottom: 12px;"></div>
             <h2 class="state-title">Document indexing in progress</h2>
             <p class="state-desc">${escapeHtml(msg)}</p>
-            <button type="button" id="retryIndexSearchBtn" class="btn btn-primary btn-sm" style="margin-top: 14px;">Retry Search</button>
+            <button type="button" id="retryIndexSearchBtn" class="btn btn-primary btn-sm" style="margin-top: 16px;">Retry Search</button>
         </div>
     `;
     document.getElementById('retryIndexSearchBtn').addEventListener('click', () => executeSearch(currentPage));

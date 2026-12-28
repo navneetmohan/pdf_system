@@ -11,10 +11,10 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
     from app.models.user_model import UserRepository
 
     expected_headings = {
-        "/": "Your Documents. Understood.",
-        "/search": "Search Documents",
-        "/select": "Document Library",
-        "/temp-upload": "Search a PDF instantly.",
+        "/": "Your documents. A clearer way to understand them.",
+        "/search": "What are you looking for?",
+        "/select": "Your Workspace",
+        "/temp-upload": "Bring your documents in.",
         "/login": "Welcome back.",
     }
 
@@ -30,8 +30,10 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
         assert "/static/js/effects.js" in html
         assert heading in html
 
-    # Homepage includes Circuit Flash canvas
-    assert 'id="circuitFlashCanvas"' in isolated_client.get("/").get_data(as_text=True)
+    # Editorial homepage includes expected sections and no futuristic Circuit Flash canvas
+    home_html = isolated_client.get("/").get_data(as_text=True)
+    assert 'id="circuitFlashCanvas"' not in home_html
+    assert "Make room for clarity." in home_html
 
     # Temp upload page reflects configured retention hours and max upload size
     temp_html = isolated_client.get("/temp-upload").get_data(as_text=True)
@@ -54,7 +56,7 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
     isolated_client.post("/api/auth/login", json={"username": "admin", "password": "StrongAdminPass123!"})
     admin_headings = {
         "/admin": "Administration",
-        "/upload": "Upload PDF",
+        "/upload": "Bring your documents in.",
         "/delete": "Manage Files",
     }
     for admin_route, heading in admin_headings.items():

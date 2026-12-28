@@ -1,44 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Administration — PDF Search{% endblock %}
+{% block title %}Administration — PDF System{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Administration</h1>
+        <div class="eyebrow">Administration</div>
+        <h1 class="page-title" style="margin-top: 8px;">Administration</h1>
         <p class="page-subtitle">Manage document categories, permanent uploads, and stored files.</p>
     </div>
     <div class="toolbar-group">
-        <a href="{{ url_for('views.upload_page') }}" class="btn btn-primary btn-sm">Upload PDF</a>
+        <a href="{{ url_for('views.upload_page') }}" class="btn btn-primary btn-sm">Upload Document</a>
         <a href="{{ url_for('views.delete_page') }}" class="btn btn-secondary btn-sm">Manage Files</a>
     </div>
 </div>
 
-<!-- System Metrics (from live API) -->
-<section aria-label="System overview" class="metrics-strip">
-    <div class="metric-cell">
-        <span class="metric-label">Categories</span>
-        <span id="statCats" class="metric-value">—</span>
-    </div>
-    <div class="metric-cell">
-        <span class="metric-label">Permanent Files</span>
-        <span id="statPermFiles" class="metric-value">—</span>
-    </div>
-    <div class="metric-cell">
-        <span class="metric-label">Temporary Files</span>
-        <span id="statTempFiles" class="metric-value">—</span>
-    </div>
-</section>
+<!-- Minimal Inline Overview -->
+<div class="inline-summary">
+    <span>CATEGORIES — <strong id="statCats">—</strong></span>
+    <span>PERMANENT FILES — <strong id="statPermFiles">—</strong></span>
+    <span>TEMPORARY FILES — <strong id="statTempFiles">—</strong></span>
+</div>
 
-<!-- Category Management -->
-<section class="card" aria-label="Category management">
-    <div class="section-row" style="margin-bottom: 16px;">
-        <div>
-            <h2 class="section-heading" style="margin-bottom: 2px;">Categories</h2>
-            <p style="font-size: 13px; color: var(--text-secondary);">Create or remove document categories used for storage and scoped search.</p>
-        </div>
+<section aria-label="Category management">
+    <div style="margin-bottom: 18px;">
+        <h2 class="doc-title">Categories</h2>
+        <p class="meta-text" style="margin-top: 4px;">Create or remove document categories used for storage and scoped search.</p>
     </div>
 
-    <form id="createCatForm" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;">
+    <form id="createCatForm" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px;">
         <input type="text" id="catNameInput" class="input" placeholder="New category name (e.g. Policies, Manuals)" style="flex: 1; min-width: 220px;" required>
         <button type="submit" id="createCatBtn" class="btn btn-primary">Add Category</button>
     </form>
@@ -56,7 +45,7 @@
             </thead>
             <tbody id="categoriesTbody">
                 <tr>
-                    <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 24px;">Loading categories...</td>
+                    <td colspan="5" style="text-align: center; padding: 24px;">Loading categories...</td>
                 </tr>
             </tbody>
         </table>
@@ -104,19 +93,19 @@ async function loadCategoriesList() {
         tbody.innerHTML = '';
 
         if (categories.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 24px;">No categories yet. Create one above.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 24px;">No categories yet. Create one above.</td></tr>';
             return;
         }
 
         categories.forEach((cat) => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td><strong>${escapeHtml(cat.name)}</strong></td>
-                <td><code style="font-size: 12.5px; color: var(--text-secondary); background: var(--subtle); padding: 2px 6px; border-radius: 4px;">${escapeHtml(cat.slug)}</code></td>
-                <td><span class="badge badge-neutral">${cat.file_count || 0}</span></td>
+                <td><span class="doc-name" style="font-size: 20px;">${escapeHtml(cat.name)}</span></td>
+                <td><code>${escapeHtml(cat.slug)}</code></td>
+                <td>${cat.file_count || 0}</td>
                 <td>${formatDate(cat.created_at)}</td>
                 <td style="text-align: right;">
-                    <button type="button" class="btn btn-danger btn-sm delete-cat-btn" data-id="${cat.id}" data-name="${escapeHtml(cat.name)}">Delete</button>
+                    <button type="button" class="btn-link delete-cat-btn" data-id="${cat.id}" data-name="${escapeHtml(cat.name)}">Delete</button>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -126,7 +115,7 @@ async function loadCategoriesList() {
             btn.addEventListener('click', () => deleteCategory(parseInt(btn.dataset.id, 10), btn.dataset.name));
         });
     } catch (err) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--error); padding: 24px;">Unable to load categories.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 24px;">Unable to load categories.</td></tr>';
     }
 }
 

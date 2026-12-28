@@ -4,71 +4,41 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338BDF8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23704e32' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3C/svg%3E">
     <title>{% block title %}PDF System{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
-    {% block body_bg %}
-    <div class="dark-veil-bg" aria-hidden="true"></div>
-    {% endblock %}
-
     <header id="topbar" class="topbar">
         <div class="topbar-inner">
-            <a href="{{ url_for('views.index') }}" class="brand">
-                <span class="brand-mark" aria-hidden="true">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
-                        <polyline points="14 2 14 8 20 8"/>
-                        <line x1="8" y1="13" x2="16" y2="13"/>
-                        <line x1="8" y1="17" x2="13" y2="17"/>
-                    </svg>
-                </span>
-                <span>PDF System</span>
-            </a>
+            <a href="{{ url_for('views.index') }}" class="brand">PDF System</a>
 
             <nav class="nav-center" aria-label="Main navigation">
                 <a href="{{ url_for('views.index') }}" class="nav-link {% if request.endpoint == 'views.index' %}active{% endif %}">Home</a>
                 <a href="{{ url_for('views.index') }}#features" class="nav-link">Features</a>
                 <a href="{{ url_for('views.index') }}#how-it-works" class="nav-link">How It Works</a>
                 <a href="{{ url_for('views.search_page') }}" class="nav-link {% if request.endpoint == 'views.search_page' %}active{% endif %}">Search</a>
-                <a href="{{ url_for('views.select_page') }}" class="nav-link {% if request.endpoint == 'views.select_page' %}active{% endif %}">Library</a>
+                <a href="{{ url_for('views.select_page') }}" class="nav-link {% if request.endpoint == 'views.select_page' %}active{% endif %}">Workspace</a>
             </nav>
 
             <div class="nav-right">
-                <a href="{{ url_for('views.temp_upload_page') }}" class="btn btn-ghost btn-sm {% if request.endpoint == 'views.temp_upload_page' %}active{% endif %}">Temp Upload</a>
+                <a href="{{ url_for('views.temp_upload_page') }}" class="nav-link {% if request.endpoint == 'views.temp_upload_page' %}active{% endif %}">Quick Upload</a>
                 {% if current_user_id %}
                 <div class="account-menu">
                     <button type="button" id="accountMenuBtn" class="account-trigger" aria-haspopup="true" aria-expanded="false">
-                        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         <span>{{ current_username }}</span>
-                        {% if current_user_is_admin %}
-                        <span class="account-role">Admin</span>
-                        {% endif %}
-                        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
                     <div id="accountDropdown" class="dropdown-panel" role="menu">
-                        <div class="dropdown-header">Signed in as <strong>{{ current_username }}</strong></div>
+                        <div class="dropdown-header">{{ current_username }}{% if current_user_is_admin %} · Admin{% endif %}</div>
                         {% if current_user_is_admin %}
-                        <a href="{{ url_for('views.admin_page') }}" class="dropdown-item" role="menuitem">
-                            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                            Administration
-                        </a>
-                        <a href="{{ url_for('views.upload_page') }}" class="dropdown-item" role="menuitem">
-                            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                            Upload PDF
-                        </a>
-                        <a href="{{ url_for('views.delete_page') }}" class="dropdown-item" role="menuitem">
-                            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                            Manage Files
-                        </a>
+                        <a href="{{ url_for('views.admin_page') }}" class="dropdown-item" role="menuitem">Administration</a>
+                        <a href="{{ url_for('views.upload_page') }}" class="dropdown-item" role="menuitem">Upload Document</a>
+                        <a href="{{ url_for('views.delete_page') }}" class="dropdown-item" role="menuitem">Manage Files</a>
                         <div class="dropdown-divider"></div>
                         {% endif %}
-                        <button type="button" class="dropdown-item danger" role="menuitem" onclick="logout()">
-                            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                            Sign out
-                        </button>
+                        <button type="button" class="dropdown-item danger" role="menuitem" onclick="logout()">Sign out</button>
                     </div>
                 </div>
                 {% else %}
@@ -76,7 +46,7 @@
                 {% endif %}
 
                 <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="false">
-                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
                 </button>
             </div>
         </div>
@@ -87,12 +57,12 @@
         <a href="{{ url_for('views.index') }}#features" class="nav-link">Features</a>
         <a href="{{ url_for('views.index') }}#how-it-works" class="nav-link">How It Works</a>
         <a href="{{ url_for('views.search_page') }}" class="nav-link {% if request.endpoint == 'views.search_page' %}active{% endif %}">Search</a>
-        <a href="{{ url_for('views.select_page') }}" class="nav-link {% if request.endpoint == 'views.select_page' %}active{% endif %}">Library</a>
-        <a href="{{ url_for('views.temp_upload_page') }}" class="nav-link {% if request.endpoint == 'views.temp_upload_page' %}active{% endif %}">Temporary Upload</a>
+        <a href="{{ url_for('views.select_page') }}" class="nav-link {% if request.endpoint == 'views.select_page' %}active{% endif %}">Workspace</a>
+        <a href="{{ url_for('views.temp_upload_page') }}" class="nav-link {% if request.endpoint == 'views.temp_upload_page' %}active{% endif %}">Quick Upload</a>
         {% if current_user_is_admin %}
         <div class="dropdown-divider"></div>
         <a href="{{ url_for('views.admin_page') }}" class="nav-link {% if request.endpoint == 'views.admin_page' %}active{% endif %}">Administration</a>
-        <a href="{{ url_for('views.upload_page') }}" class="nav-link {% if request.endpoint == 'views.upload_page' %}active{% endif %}">Upload PDF</a>
+        <a href="{{ url_for('views.upload_page') }}" class="nav-link {% if request.endpoint == 'views.upload_page' %}active{% endif %}">Upload Document</a>
         <a href="{{ url_for('views.delete_page') }}" class="nav-link {% if request.endpoint == 'views.delete_page' %}active{% endif %}">Manage Files</a>
         {% endif %}
     </nav>
@@ -108,7 +78,7 @@
         <p id="confirmModalBody" class="modal-body"></p>
         <div class="modal-actions">
             <button type="button" id="confirmModalCancel" class="btn btn-secondary btn-sm">Cancel</button>
-            <button type="button" id="confirmModalOk" class="btn btn-danger-solid btn-sm">Confirm</button>
+            <button type="button" id="confirmModalOk" class="btn btn-primary btn-sm">Confirm</button>
         </div>
     </dialog>
 

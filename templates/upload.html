@@ -1,22 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Upload PDF — PDF Search{% endblock %}
+{% block title %}Upload Document — PDF System{% endblock %}
 
 {% block content %}
 <div class="upload-shell">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Upload PDF</h1>
-            <p class="page-subtitle">Add a permanent document to a category and index it for full-text search.</p>
+            <div class="eyebrow">Administration</div>
+            <h1 class="page-title" style="margin-top: 8px;">Bring your documents in.</h1>
+            <p class="page-subtitle">Add a permanent PDF to your workspace and index it for retrieval.</p>
         </div>
-        <a href="{{ url_for('views.admin_page') }}" class="btn btn-secondary btn-sm">Back to Administration</a>
+        <a href="{{ url_for('views.admin_page') }}" class="btn-link">Back to Administration</a>
     </div>
 
-    <div id="uploadCard" class="card">
+    <div id="uploadCard">
         <form id="uploadForm">
             <div class="form-group">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <label for="categoryId" class="form-label" style="margin-bottom: 0;">Category</label>
-                    <button type="button" id="openNewCatBtn" class="btn btn-ghost btn-sm">+ New Category</button>
+                    <button type="button" id="openNewCatBtn" class="btn-link">+ New Category</button>
                 </div>
                 <select id="categoryId" name="category_id" class="select" required>
                     <option value="">Select a category...</option>
@@ -25,26 +26,26 @@
 
             <div class="form-group">
                 <label class="form-label">PDF Document</label>
-                <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop your PDF here or browse files">
+                <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drag and drop your PDF files here or browse your device">
                     <input type="file" id="pdfInput" name="pdf" accept=".pdf,application/pdf" style="display: none;" required>
-                    <div class="dropzone-icon" aria-hidden="true">
-                        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    </div>
-                    <div class="dropzone-title">Drop your PDF here.</div>
-                    <div class="dropzone-sub">or browse files · PDF only · Max {{ max_upload_mb }} MB</div>
+                    <svg class="icon icon-md" style="color: var(--brown);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <div class="dropzone-title">Drag and drop your PDF files here, or browse your device.</div>
+                    <div class="dropzone-sub">Accepted: PDF only · Maximum size: {{ max_upload_mb }} MB</div>
                 </div>
 
                 <div id="fileChosenBanner" class="file-selected-row">
                     <div>
-                        <strong id="chosenFileName" style="font-size: 13.5px;"></strong>
-                        <span id="chosenFileSize" style="font-size: 12.5px; color: var(--text-secondary); margin-left: 6px;"></span>
+                        <strong id="chosenFileName" style="font-size: 14px; color: var(--espresso);"></strong>
+                        <span id="chosenFileSize" class="meta-text" style="margin-left: 8px;"></span>
                     </div>
-                    <button type="button" id="removeFileBtn" class="btn btn-ghost btn-sm">Remove</button>
+                    <button type="button" id="removeFileBtn" class="btn-link">Remove</button>
                 </div>
 
-                <div id="uploadProgressWrap" style="display: none; margin-top: 12px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-secondary);">
-                        <span>Uploading...</span>
+                <div id="uploadProgressWrap" style="display: none; margin-top: 14px;">
+                    <div style="display: flex; justify-content: space-between;" class="meta-text">
+                        <span>Uploading document...</span>
                         <span id="uploadProgressPct">0%</span>
                     </div>
                     <div class="progress-track">
@@ -53,31 +54,24 @@
                 </div>
             </div>
 
-            <div id="uploadErrorAlert" class="alert alert-error" role="alert" style="display: none; margin-bottom: 16px;"></div>
+            <div id="uploadErrorAlert" class="alert alert-error" role="alert" style="display: none; margin-bottom: 18px;"></div>
 
             <button type="submit" id="submitBtn" class="btn btn-primary btn-block">Upload &amp; Start Indexing</button>
         </form>
     </div>
 
     <div id="statusCard" class="state-box" style="display: none;">
-        <div id="statusLoader" style="margin-bottom: 14px;">
-            <span class="lattice-loader" aria-hidden="true">
-                <span></span><span></span><span></span>
-                <span></span><span></span><span></span>
-                <span></span><span></span><span></span>
-            </span>
-        </div>
-        <h2 id="statusHeading" class="state-title">Indexing document...</h2>
-        <p id="statusDetails" class="state-desc">Extracting text and building full-text search entries.</p>
+        <h2 id="statusHeading" class="state-title">Processing document...</h2>
+        <p id="statusDetails" class="state-desc">Extracting text and preparing full-text retrieval.</p>
 
-        <div id="processingStepper" class="stepper" style="margin-top: 20px; text-align: left;">
-            <div class="step-item done" data-step="uploaded"><div class="step-num">01</div><div class="step-title">Uploaded</div></div>
-            <div class="step-item active" data-step="extracting"><div class="step-num">02</div><div class="step-title">Extracting</div></div>
-            <div class="step-item" data-step="indexing"><div class="step-num">03</div><div class="step-title">Indexing</div></div>
-            <div class="step-item" data-step="ready"><div class="step-num">04</div><div class="step-title">Ready</div></div>
+        <div id="processingStepper" class="stepper-editorial" style="text-align: left;">
+            <div class="step-col done" data-step="uploaded"><div class="step-num">01</div><div class="step-title">Uploaded</div></div>
+            <div class="step-col active" data-step="extracting"><div class="step-num">02</div><div class="step-title">Extracting</div></div>
+            <div class="step-col" data-step="indexing"><div class="step-num">03</div><div class="step-title">Indexing</div></div>
+            <div class="step-col" data-step="ready"><div class="step-num">04</div><div class="step-title">Ready</div></div>
         </div>
 
-        <div id="statusActions" style="display: none; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 20px;">
+        <div id="statusActions" style="display: none; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 24px;">
             <a id="searchFileBtn" href="#" class="btn btn-primary btn-sm">Search Document</a>
             <a id="viewFileBtn" href="#" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open PDF</a>
             <button type="button" id="uploadAnotherBtn" class="btn btn-ghost btn-sm">Upload Another</button>
@@ -85,10 +79,9 @@
     </div>
 </div>
 
-<!-- Native Dialog for New Category -->
 <dialog id="newCatDialog" class="modal-dialog" aria-labelledby="newCatDialogTitle">
-    <h2 id="newCatDialogTitle" class="modal-title">Create Category</h2>
-    <p class="modal-body" style="margin-bottom: 14px;">Organize permanent documents and scope searches by category.</p>
+    <h2 id="newCatDialogTitle" class="modal-title">New Category</h2>
+    <p class="modal-body" style="margin-bottom: 16px;">Create a category to organize permanent documents.</p>
     <form id="newCatForm">
         <div class="form-group">
             <label for="newCatName" class="form-label">Category Name</label>
@@ -131,16 +124,13 @@ async function loadCategoriesDropdown(selectedId = null) {
             });
         }
     } catch (err) {
-        showToast('Failed to load categories.', 'error');
+        showToast('Unable to load categories.', 'error');
     }
 }
 
 dropzone.addEventListener('click', () => pdfInput.click());
 dropzone.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        pdfInput.click();
-    }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pdfInput.click(); }
 });
 dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
 dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
@@ -156,21 +146,15 @@ pdfInput.addEventListener('change', handleSelection);
 document.getElementById('removeFileBtn').addEventListener('click', () => clearSelection());
 document.getElementById('uploadAnotherBtn').addEventListener('click', resetForm);
 
-function showError(msg) {
-    errorAlert.textContent = msg;
-    errorAlert.style.display = 'flex';
-}
-function hideError() {
-    errorAlert.style.display = 'none';
-}
+function showError(msg) { errorAlert.textContent = msg; errorAlert.style.display = 'block'; }
+function hideError() { errorAlert.style.display = 'none'; }
 
 function handleSelection() {
     hideError();
     const file = pdfInput.files[0];
     if (!file) return;
-
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-        showError('Only PDF files are supported.');
+        showError('Only PDF files are accepted.');
         clearSelection(false);
         return;
     }
@@ -184,7 +168,6 @@ function handleSelection() {
         clearSelection(false);
         return;
     }
-
     dropzone.style.display = 'none';
     document.getElementById('chosenFileName').textContent = file.name;
     document.getElementById('chosenFileSize').textContent = `(${formatBytes(file.size)})`;
@@ -201,7 +184,6 @@ function clearSelection(clearErr = true) {
 document.getElementById('uploadForm').addEventListener('submit', (e) => {
     e.preventDefault();
     hideError();
-
     const file = pdfInput.files[0];
     const categoryId = document.getElementById('categoryId').value;
     if (!categoryId) { showError('Please select a category.'); return; }
@@ -236,9 +218,8 @@ document.getElementById('uploadForm').addEventListener('submit', (e) => {
     xhr.onload = () => {
         let data = {};
         try { data = JSON.parse(xhr.responseText); } catch (_) {}
-
         if (xhr.status === 201 && data.file) {
-            showToast('Document uploaded successfully.', 'success');
+            showToast('Document uploaded.', 'success');
             startPolling(data.file.id, data.file.original_name);
         } else {
             showError(data.error || 'Unable to upload document.');
@@ -259,8 +240,8 @@ document.getElementById('uploadForm').addEventListener('submit', (e) => {
 });
 
 function updateProcessingStepper(status) {
-    const steps = document.querySelectorAll('#processingStepper .step-item');
-    steps.forEach((el) => { el.className = 'step-item'; });
+    const steps = document.querySelectorAll('#processingStepper .step-col');
+    steps.forEach((el) => { el.className = 'step-col'; });
     const get = (name) => document.querySelector(`#processingStepper [data-step="${name}"]`);
     if (status === 'pending') {
         get('uploaded').classList.add('done');
@@ -273,7 +254,6 @@ function updateProcessingStepper(status) {
         steps.forEach((el) => el.classList.add('done'));
     } else if (status === 'failed') {
         get('uploaded').classList.add('done');
-        get('ready').classList.add('failed');
     }
 }
 
@@ -281,8 +261,7 @@ function startPolling(fileId, name) {
     document.getElementById('uploadCard').style.display = 'none';
     const statusCard = document.getElementById('statusCard');
     statusCard.style.display = 'block';
-    document.getElementById('statusLoader').style.display = 'block';
-    document.getElementById('statusHeading').textContent = `Indexing "${name}"...`;
+    document.getElementById('statusHeading').textContent = `Processing "${name}"`;
     document.getElementById('statusDetails').textContent = 'Extracting text and updating full-text search index.';
     document.getElementById('statusActions').style.display = 'none';
     updateProcessingStepper('pending');
@@ -296,8 +275,7 @@ function startPolling(fileId, name) {
             updateProcessingStepper(st.index_status);
             if (st.index_status === 'indexed') {
                 clearInterval(pollInterval);
-                document.getElementById('statusLoader').style.display = 'none';
-                document.getElementById('statusHeading').textContent = 'Document indexed';
+                document.getElementById('statusHeading').textContent = 'Document ready';
                 document.getElementById('statusDetails').textContent = `"${name}" (${st.page_count || 1} pages) is ready for search.`;
                 document.getElementById('searchFileBtn').href = `/search?file_id=${fileId}`;
                 document.getElementById('searchFileBtn').style.display = 'inline-flex';
@@ -307,8 +285,7 @@ function startPolling(fileId, name) {
                 showToast('Indexing complete.', 'success');
             } else if (st.index_status === 'failed') {
                 clearInterval(pollInterval);
-                document.getElementById('statusLoader').style.display = 'none';
-                document.getElementById('statusHeading').textContent = 'Indexing failed';
+                document.getElementById('statusHeading').textContent = 'Processing failed';
                 document.getElementById('statusDetails').textContent = st.index_error || 'The PDF could not be parsed.';
                 document.getElementById('searchFileBtn').style.display = 'none';
                 document.getElementById('viewFileBtn').style.display = 'none';

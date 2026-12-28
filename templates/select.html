@@ -1,17 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Document Library — PDF Search{% endblock %}
+{% block title %}Your Workspace — PDF System{% endblock %}
 
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-title">Document Library</h1>
-        <p class="page-subtitle">Browse, organize and explore your indexed documents.</p>
+        <div class="eyebrow">Workspace</div>
+        <h1 class="page-title" style="margin-top: 8px;">Your Workspace</h1>
+        <p class="page-subtitle">Your documents, organized and ready to explore.</p>
     </div>
-    {% if current_user_is_admin %}
-    <a href="{{ url_for('views.upload_page') }}" class="btn btn-primary btn-sm">Upload PDF</a>
-    {% endif %}
+    <a href="{{ url_for('views.upload_page') if current_user_is_admin else url_for('views.temp_upload_page') }}" class="btn btn-primary">Upload Document</a>
 </div>
 
+<!-- Minimal Inline Summary -->
+<div id="inlineSummary" class="inline-summary" style="display: none;">
+    <span>DOCUMENTS — <strong id="sumTotal">0</strong></span>
+    <span>RECENTLY ADDED — <strong id="sumRecent">—</strong></span>
+    <span>PROCESSING — <strong id="sumProcessing">0</strong></span>
+</div>
+
+<!-- Category Filter Chips -->
+<div id="folderStrip" class="folder-strip" aria-label="Document categories"></div>
+
+<!-- Filter & Sort Toolbar -->
 <div class="toolbar">
     <div class="toolbar-group">
         <input type="text" id="filterInput" class="input" placeholder="Filter by document name..." aria-label="Filter documents">
@@ -19,37 +29,17 @@
             <option value="all">All Categories</option>
         </select>
         <select id="sortSelect" class="select" aria-label="Sort documents">
-            <option value="newest">Sort: Newest</option>
-            <option value="oldest">Sort: Oldest</option>
-            <option value="name">Sort: Name (A–Z)</option>
-            <option value="pages">Sort: Most pages</option>
-            <option value="size">Sort: Largest size</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="name">Title (A–Z)</option>
+            <option value="pages">Most pages</option>
+            <option value="size">Largest size</option>
         </select>
-    </div>
-
-    <div class="toolbar-group" role="group" aria-label="View mode">
-        <button type="button" id="viewListBtn" class="btn btn-secondary btn-sm" aria-pressed="true" title="List view">
-            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            List
-        </button>
-        <button type="button" id="viewGridBtn" class="btn btn-ghost btn-sm" aria-pressed="false" title="Grid view">
-            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            Grid
-        </button>
     </div>
 </div>
 
-<div id="folderStrip" class="folder-strip" aria-label="Document collections"></div>
-
 <div id="loadingIndicator" class="state-box">
-    <div style="margin-bottom: 12px;">
-        <span class="lattice-loader" aria-hidden="true">
-            <span></span><span></span><span></span>
-            <span></span><span></span><span></span>
-            <span></span><span></span><span></span>
-        </span>
-    </div>
-    <div class="state-title">Loading documents...</div>
+    <div class="meta-text">Loading workspace...</div>
 </div>
 
 <div id="filesTableWrap" class="table-wrap" style="display: none;">
@@ -57,11 +47,9 @@
         <thead>
             <tr>
                 <th>Document</th>
-                <th>Category</th>
-                <th>Pages</th>
-                <th>File size</th>
+                <th>Date Added</th>
+                <th>File Size</th>
                 <th>Status</th>
-                <th>Uploaded</th>
                 <th style="text-align: right;">Actions</th>
             </tr>
         </thead>
@@ -69,17 +57,10 @@
     </table>
 </div>
 
-<div id="filesGridWrap" class="doc-grid" style="display: none;"></div>
-
 <div id="emptyFiles" class="state-box" style="display: none;">
-    <div class="state-icon" aria-hidden="true">
-        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-    </div>
-    <h2 class="state-title">No documents yet.</h2>
-    <p class="state-desc">Documents added to your library will appear here.</p>
-    {% if current_user_is_admin %}
-    <a href="{{ url_for('views.upload_page') }}" class="btn btn-primary btn-sm" style="margin-top: 14px;">Upload PDF</a>
-    {% endif %}
+    <h2 class="state-title">A space for your documents.</h2>
+    <p class="state-desc">Upload your first PDF to begin building your searchable workspace.</p>
+    <a href="{{ url_for('views.upload_page') if current_user_is_admin else url_for('views.temp_upload_page') }}" class="btn btn-primary" style="margin-top: 20px;">Upload a Document</a>
 </div>
 {% endblock %}
 
@@ -87,82 +68,14 @@
 <script>
 const isAdmin = {{ 'true' if current_user_is_admin else 'false' }};
 let allFiles = [];
-let viewMode = 'list';
 
 const filterInput = document.getElementById('filterInput');
 const categoryFilter = document.getElementById('categoryFilter');
 const sortSelect = document.getElementById('sortSelect');
-const viewListBtn = document.getElementById('viewListBtn');
-const viewGridBtn = document.getElementById('viewGridBtn');
 
 filterInput.addEventListener('input', renderFiles);
-categoryFilter.addEventListener('change', renderFiles);
+categoryFilter.addEventListener('change', () => { syncFolderChips(); renderFiles(); });
 sortSelect.addEventListener('change', renderFiles);
-
-viewListBtn.addEventListener('click', () => setViewMode('list'));
-viewGridBtn.addEventListener('click', () => setViewMode('grid'));
-
-function setViewMode(mode) {
-    viewMode = mode;
-    viewListBtn.className = mode === 'list' ? 'btn btn-secondary btn-sm' : 'btn btn-ghost btn-sm';
-    viewGridBtn.className = mode === 'grid' ? 'btn btn-secondary btn-sm' : 'btn btn-ghost btn-sm';
-    viewListBtn.setAttribute('aria-pressed', String(mode === 'list'));
-    viewGridBtn.setAttribute('aria-pressed', String(mode === 'grid'));
-    renderFiles();
-}
-
-async function initLibrary() {
-    await Promise.all([loadCategories(), loadAllFiles()]);
-}
-
-async function loadCategories() {
-    try {
-        const res = await fetch('/api/categories');
-        if (res.ok) {
-            const data = await res.json();
-            const cats = data.categories || [];
-            const strip = document.getElementById('folderStrip');
-            const folderSvg = '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>';
-
-            if (cats.length > 0 && strip) {
-                const allBtn = document.createElement('button');
-                allBtn.type = 'button';
-                allBtn.className = 'folder-chip active';
-                allBtn.dataset.catId = 'all';
-                allBtn.innerHTML = `${folderSvg}<span>All Collections</span>`;
-                allBtn.addEventListener('click', () => {
-                    categoryFilter.value = 'all';
-                    syncFolderChips();
-                    renderFiles();
-                });
-                strip.appendChild(allBtn);
-            }
-
-            cats.forEach((cat) => {
-                const opt = document.createElement('option');
-                opt.value = cat.id;
-                opt.textContent = `${cat.name} (${cat.file_count || 0})`;
-                categoryFilter.appendChild(opt);
-
-                if (strip) {
-                    const chip = document.createElement('button');
-                    chip.type = 'button';
-                    chip.className = 'folder-chip';
-                    chip.dataset.catId = String(cat.id);
-                    chip.innerHTML = `${folderSvg}<span>${escapeHtml(cat.name)}</span><span class="badge-neutral">${cat.file_count || 0}</span>`;
-                    chip.addEventListener('click', () => {
-                        categoryFilter.value = String(cat.id);
-                        syncFolderChips();
-                        renderFiles();
-                    });
-                    strip.appendChild(chip);
-                }
-            });
-        }
-    } catch (err) {
-        console.error('Failed to load categories:', err);
-    }
-}
 
 function syncFolderChips() {
     const val = categoryFilter.value;
@@ -171,24 +84,87 @@ function syncFolderChips() {
     });
 }
 
-categoryFilter.addEventListener('change', syncFolderChips);
+async function initWorkspace() {
+    await Promise.all([loadCategories(), loadAllFiles()]);
+}
+
+async function loadCategories() {
+    try {
+        const res = await fetch('/api/categories');
+        if (!res.ok) return;
+        const data = await res.json();
+        const cats = data.categories || [];
+        const strip = document.getElementById('folderStrip');
+
+        if (cats.length > 0 && strip) {
+            const allBtn = document.createElement('button');
+            allBtn.type = 'button';
+            allBtn.className = 'folder-chip active';
+            allBtn.dataset.catId = 'all';
+            allBtn.textContent = 'All Documents';
+            allBtn.addEventListener('click', () => {
+                categoryFilter.value = 'all';
+                syncFolderChips();
+                renderFiles();
+            });
+            strip.appendChild(allBtn);
+        }
+
+        cats.forEach((cat) => {
+            const opt = document.createElement('option');
+            opt.value = cat.id;
+            opt.textContent = `${cat.name} (${cat.file_count || 0})`;
+            categoryFilter.appendChild(opt);
+
+            if (strip) {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'folder-chip';
+                chip.dataset.catId = String(cat.id);
+                chip.textContent = `${cat.name} (${cat.file_count || 0})`;
+                chip.addEventListener('click', () => {
+                    categoryFilter.value = String(cat.id);
+                    syncFolderChips();
+                    renderFiles();
+                });
+                strip.appendChild(chip);
+            }
+        });
+    } catch (err) {
+        console.error('Failed to load categories:', err);
+    }
+}
 
 async function loadAllFiles() {
     const loading = document.getElementById('loadingIndicator');
     try {
         const res = await fetch('/api/files?all=1&page_size=100');
-        if (res.ok) {
-            const data = await res.json();
-            allFiles = data.data || [];
-            renderFiles();
-        } else {
-            showToast('Failed to load document library.', 'error');
+        if (!res.ok) {
+            showToast('Unable to load workspace.', 'error');
+            return;
         }
+        const data = await res.json();
+        allFiles = data.data || [];
+        updateInlineSummary();
+        renderFiles();
     } catch (err) {
-        showToast('Network error while loading library.', 'error');
+        showToast('Network error while loading workspace.', 'error');
     } finally {
         loading.style.display = 'none';
     }
+}
+
+function updateInlineSummary() {
+    const summary = document.getElementById('inlineSummary');
+    if (allFiles.length === 0) {
+        summary.style.display = 'none';
+        return;
+    }
+    const processing = allFiles.filter((f) => f.index_status === 'pending' || f.index_status === 'processing').length;
+    document.getElementById('sumTotal').textContent = allFiles.length;
+    document.getElementById('sumRecent').textContent = formatDate(allFiles[0].created_at);
+    document.getElementById('sumProcessing').textContent = processing;
+    summary.style.display = 'flex';
 }
 
 function getFilteredSortedFiles() {
@@ -216,102 +192,57 @@ function getFilteredSortedFiles() {
 
 function renderFiles() {
     const tableWrap = document.getElementById('filesTableWrap');
-    const gridWrap = document.getElementById('filesGridWrap');
     const empty = document.getElementById('emptyFiles');
     const tbody = document.getElementById('filesTbody');
 
     const files = getFilteredSortedFiles();
     if (files.length === 0) {
         tableWrap.style.display = 'none';
-        gridWrap.style.display = 'none';
         empty.style.display = 'block';
         return;
     }
 
     empty.style.display = 'none';
+    tableWrap.style.display = 'block';
+    tbody.innerHTML = '';
 
-    const pdfIcon = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>';
+    const pdfIcon = '<svg class="icon" style="color: var(--earth);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>';
 
-    if (viewMode === 'list') {
-        gridWrap.style.display = 'none';
-        tableWrap.style.display = 'block';
-        tbody.innerHTML = '';
+    files.forEach((f, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'animated-list-item';
+        tr.style.animationDelay = `${idx * 25}ms`;
+        const name = f.original_name || f.filename;
+        const serveUrl = `/api/files/${f.id}/serve`;
+        const searchUrl = `/search?file_id=${f.id}`;
 
-        files.forEach((f) => {
-            const tr = document.createElement('tr');
-            const name = f.original_name || f.filename;
-            const serveUrl = `/api/files/${f.id}/serve`;
-            const searchUrl = `/search?file_id=${f.id}`;
-
-            tr.innerHTML = `
-                <td>
-                    <div class="doc-cell">
-                        <span class="doc-icon" aria-hidden="true">${pdfIcon}</span>
-                        <div>
-                            <a href="${serveUrl}" target="_blank" rel="noopener" class="doc-name">${escapeHtml(name)}</a>
-                            <div class="doc-meta-sub">${escapeHtml(f.filename)}</div>
-                        </div>
-                    </div>
-                </td>
-                <td><span class="badge badge-neutral">${escapeHtml(f.category_slug || 'General')}</span></td>
-                <td>${f.page_count ? f.page_count : '—'}</td>
-                <td>${formatBytes(f.file_size)}</td>
-                <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
-                <td>${formatDate(f.created_at)}</td>
-                <td style="text-align: right;">
-                    <div class="row-actions">
-                        <a href="${searchUrl}" class="btn btn-ghost btn-sm">Search</a>
-                        <a href="${serveUrl}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Open</a>
-                        <a href="${serveUrl}" download="${escapeHtml(name)}" class="btn btn-ghost btn-sm">Download</a>
-                        ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm delete-doc-btn" data-id="${f.id}" data-name="${escapeHtml(name)}">Delete</button>` : ''}
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-
-        tbody.querySelectorAll('.delete-doc-btn').forEach((btn) => {
-            btn.addEventListener('click', () => deleteDoc(parseInt(btn.dataset.id, 10), btn.dataset.name));
-        });
-    } else {
-        tableWrap.style.display = 'none';
-        gridWrap.style.display = 'grid';
-        gridWrap.innerHTML = '';
-
-        files.forEach((f, idx) => {
-            const card = document.createElement('div');
-            card.className = 'spotlight-card doc-grid-card animated-list-item';
-            card.style.animationDelay = `${idx * 30}ms`;
-            const name = f.original_name || f.filename;
-            const serveUrl = `/api/files/${f.id}/serve`;
-            const searchUrl = `/search?file_id=${f.id}`;
-
-            card.innerHTML = `
-                <div>
-                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px;">
-                        <span class="doc-icon" aria-hidden="true">${pdfIcon}</span>
-                        ${renderStatusBadge(f.index_status, f.is_temp)}
-                    </div>
-                    <a href="${serveUrl}" target="_blank" rel="noopener" class="doc-name" style="display: block; word-break: break-word;">${escapeHtml(name)}</a>
-                    <div class="doc-meta-sub" style="margin-top: 6px;">
-                        ${escapeHtml(f.category_slug || 'General')} · ${f.page_count ? `${f.page_count} pages` : '—'} · ${formatBytes(f.file_size)}
+        tr.innerHTML = `
+            <td>
+                <div class="doc-cell">
+                    ${pdfIcon}
+                    <div>
+                        <a href="${serveUrl}" target="_blank" rel="noopener" class="doc-name">${escapeHtml(name)}</a>
+                        <div class="meta-text">${escapeHtml(f.category_slug || 'General')}${f.page_count ? ` · ${f.page_count} pages` : ''}</div>
                     </div>
                 </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border);">
-                    <a href="${searchUrl}" class="btn btn-secondary btn-sm">Search</a>
-                    <div style="display: flex; gap: 4px;">
-                        <a href="${serveUrl}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Open</a>
-                        ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm delete-doc-btn" data-id="${f.id}" data-name="${escapeHtml(name)}">Delete</button>` : ''}
-                    </div>
+            </td>
+            <td>${formatDate(f.created_at)}</td>
+            <td>${formatBytes(f.file_size)}</td>
+            <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
+            <td style="text-align: right;">
+                <div class="row-actions">
+                    <a href="${serveUrl}" target="_blank" rel="noopener" class="btn-link">Open</a>
+                    <a href="${searchUrl}" class="btn-link">Search</a>
+                    ${isAdmin ? `<button type="button" class="btn-link delete-doc-btn" data-id="${f.id}" data-name="${escapeHtml(name)}">Delete</button>` : ''}
                 </div>
-            `;
-            gridWrap.appendChild(card);
-        });
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
 
-        gridWrap.querySelectorAll('.delete-doc-btn').forEach((btn) => {
-            btn.addEventListener('click', () => deleteDoc(parseInt(btn.dataset.id, 10), btn.dataset.name));
-        });
-    }
+    tbody.querySelectorAll('.delete-doc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => deleteDoc(parseInt(btn.dataset.id, 10), btn.dataset.name));
+    });
 }
 
 async function deleteDoc(fileId, name) {
@@ -329,6 +260,7 @@ async function deleteDoc(fileId, name) {
         if (res.ok) {
             showToast(`"${name}" deleted.`, 'success');
             allFiles = allFiles.filter((f) => f.id !== fileId);
+            updateInlineSummary();
             renderFiles();
         } else {
             showToast(data.error || 'Unable to delete document.', 'error');
@@ -338,6 +270,6 @@ async function deleteDoc(fileId, name) {
     }
 }
 
-window.addEventListener('DOMContentLoaded', initLibrary);
+window.addEventListener('DOMContentLoaded', initWorkspace);
 </script>
 {% endblock %}
