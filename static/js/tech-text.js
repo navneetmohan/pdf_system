@@ -15,7 +15,7 @@
     if (!ctx) return;
 
     const cfg = {
-      text: 'PDF System',
+      text: 'Doc Docs',
       fontWeight: 400,
       fontSize: 112,
       fontFamily: '"Cormorant Garamond", Georgia, "Times New Roman", serif',

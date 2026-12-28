@@ -11,7 +11,7 @@ def test_frontend_routes_and_auth_redirects(isolated_client):
     from app.models.user_model import UserRepository
 
     expected_headings = {
-        "/": "PDF System",
+        "/": "Doc Docs",
         "/search": "What are you looking for?",
         "/select": "Your Workspace",
         "/temp-upload": "Bring your documents in.",

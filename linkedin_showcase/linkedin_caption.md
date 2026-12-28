@@ -1,8 +1,8 @@
-# LinkedIn Showcase Captions — PDF System
+# LinkedIn Showcase Captions — Doc Docs
 
 ## 1. Recommended LinkedIn Caption
 
-I just finished building and refining **PDF System** — a self-hosted PDF management and full-text search platform built with Python, Flask, and SQLite FTS5.
+I just finished building and refining **Doc Docs** — a self-hosted PDF management and full-text search platform built with Python, Flask, and SQLite FTS5.
 
 When working with large collections of technical manuals, policies, or reports, finding a specific paragraph or acronym usually means opening half a dozen files and hitting Ctrl+F in each one. I wanted a lightweight, zero-cloud alternative that indexes every page automatically and takes you straight to the exact page and highlighted term.
 
@@ -23,7 +23,7 @@ Tech stack: Python, Flask, SQLite FTS5, PyMuPDF, Redis / RQ, Gunicorn, Docker, N
 
 ## 2. Shorter Alternative Caption
 
-Built **PDF System** — a self-hosted PDF search and document management app powered by Python, Flask, SQLite FTS5, and PyMuPDF.
+Built **Doc Docs** — a self-hosted PDF search and document management app powered by Python, Flask, SQLite FTS5, and PyMuPDF.
 
 Instead of opening PDFs one by one to find a single clause or acronym, the app extracts and indexes every page in the background, ranks matches with BM25, and opens the PDF directly at the matching page with the searched terms highlighted.
 

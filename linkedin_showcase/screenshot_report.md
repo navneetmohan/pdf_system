@@ -1,4 +1,4 @@
-# Screenshot Report — PDF System LinkedIn Showcase
+# Screenshot Report — Doc Docs LinkedIn Showcase
 
 ## Capture Summary
 
@@ -12,7 +12,7 @@
 
 | Filename | Route / State | What It Demonstrates | Why Selected | Status |
 |---|---|---|---|---|
-| `01_homepage.png` | `/` (post-2.6s intro) | Warm Editorial Minimalism landing page with the interactive `TechText` **PDF System** canvas wordmark, capabilities list, 4-stage workflow, and search showcase. | Primary promotional shot establishing visual identity and purpose. | **CAPTURED** |
+| `01_homepage.png` | `/` (post-2.6s intro) | Warm Editorial Minimalism landing page with the interactive `TechText` **Doc Docs** canvas wordmark, capabilities list, 4-stage workflow, and search showcase. | Primary promotional shot establishing visual identity and purpose. | **CAPTURED** |
 | `02_dashboard.png` | `/select` | `Your Workspace` document library interface with filter/sort toolbar and editorial empty state. | Shows clean, uncluttered workspace organization. | **CAPTURED** |
 | `03_document_upload.png` | `/temp-upload` | Minimalist drag-and-drop PDF upload interface with 32 MB limit and 14-hour retention notice. | Highlights the frictionless public quick-upload workflow. | **CAPTURED** |
 | `04_document_processing.png` | `/temp-upload` (processing stepper) | Live 4-stage processing stepper (`Uploaded` → `Extracting` → `Indexing` → `Ready`). | Demonstrates transparent background job tracking. | **BLOCKED** (`upload_file` path restriction) |
