@@ -129,12 +129,14 @@ function handleSelection() {
     dropzone.style.display = 'none';
     document.getElementById('chosenFileName').textContent = file.name;
     document.getElementById('chosenFileSize').textContent = `(${formatBytes(file.size)})`;
+    banner.classList.add('is-accepted');
     banner.style.display = 'flex';
 }
 
 function clearSelection(clearErr = true) {
     if (clearErr) hideError();
     pdfInput.value = '';
+    banner.classList.remove('is-accepted');
     banner.style.display = 'none';
     dropzone.style.display = 'block';
 }

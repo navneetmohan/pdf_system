@@ -185,11 +185,20 @@ a {
   border: 1px solid var(--taupe);
   border-radius: var(--radius);
   padding: 6px;
-  display: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), visibility 160ms ease;
   z-index: 70;
 }
 
-.dropdown-panel.open { display: block; }
+.dropdown-panel.open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+  visibility: visible;
+}
 
 .dropdown-header {
   padding: 8px 10px;
@@ -335,7 +344,18 @@ a {
   border-top: 1px solid var(--border-thin);
 }
 
-/* ── Split Text & Scroll Reveal (Subtle Editorial Motion) ────────────────── */
+/* ── Page Entrance, Split Text & Scroll Reveal ───────────────────────────── */
+.page-main > .page-header,
+.upload-shell > .page-header,
+.auth-shell {
+  animation: pageEnter 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .split-word {
   display: inline-block;
   opacity: 0;
@@ -383,7 +403,11 @@ a {
   border: 1px solid transparent;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color var(--transition-base), color var(--transition-base), border-color var(--transition-base);
+  transition: background-color var(--transition-base), color var(--transition-base), border-color var(--transition-base), transform 120ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -767,8 +791,16 @@ a {
 }
 
 .result-row {
-  padding: 26px 0;
+  padding: 26px 12px;
+  margin: 0 -12px;
   border-bottom: 1px solid var(--border-thin);
+  border-radius: var(--radius);
+  transition: background-color var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+}
+
+.result-row:hover {
+  background: var(--bg-subtle);
+  box-shadow: 0 2px 10px rgba(44, 31, 28, 0.04);
 }
 
 .result-row-head {
@@ -900,6 +932,7 @@ a {
   vertical-align: middle;
   font-size: 13.5px;
   color: var(--earth);
+  transition: background-color var(--transition-base);
 }
 
 .data-table tbody tr:hover td {
@@ -973,6 +1006,19 @@ a {
 .dropzone.dragover {
   border-color: var(--brown);
   background: var(--bg-hover);
+}
+
+.dropzone.dragover {
+  animation: dragBorderPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes dragBorderPulse {
+  0%, 100% { border-color: var(--brown); background: var(--bg-hover); }
+  50% { border-color: var(--espresso); background: rgba(186, 167, 136, 0.3); }
+}
+
+.file-selected-row.is-accepted {
+  animation: listGentleIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .dropzone-title {
@@ -1071,10 +1117,24 @@ dialog.modal-dialog {
   border: 1px solid var(--taupe);
   border-radius: var(--radius);
   color: var(--espresso);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.modal-dialog[open] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+dialog.modal-dialog.closing {
+  opacity: 0;
+  transform: translateY(6px);
 }
 
 dialog.modal-dialog::backdrop {
   background: rgba(44, 31, 28, 0.48);
+  transition: opacity 180ms ease;
 }
 
 .modal-title {
@@ -1117,6 +1177,56 @@ dialog.modal-dialog::backdrop {
   border: 1px solid var(--taupe);
   border-radius: var(--radius);
   font-size: 13px;
+  animation: toastEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast.leaving {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+@keyframes toastEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Editorial Skeleton Loaders (5-colour palette) ───────────────────────── */
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-thin);
+  text-align: left;
+}
+
+.skeleton-row {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border-thin);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeleton-line {
+  height: 12px;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    90deg,
+    rgba(186, 167, 136, 0.18) 25%,
+    rgba(186, 167, 136, 0.36) 50%,
+    rgba(186, 167, 136, 0.18) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-line.title { height: 20px; width: 42%; }
+.skeleton-line.wide { width: 78%; }
+.skeleton-line.short { width: 28%; }
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 .auth-shell { max-width: 400px; margin: 56px auto; }

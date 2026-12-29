@@ -57,9 +57,17 @@
     </div>
 </form>
 
-<div id="loadingIndicator" class="state-box" style="display: none;">
-    <div class="state-title">Searching your documents...</div>
-    <p class="state-desc">Retrieving matching passages and page references.</p>
+<div id="loadingIndicator" class="skeleton-list" style="display: none;" aria-busy="true" aria-label="Searching your documents">
+    <div class="skeleton-row">
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line wide"></div>
+        <div class="skeleton-line short"></div>
+    </div>
+    <div class="skeleton-row">
+        <div class="skeleton-line title"></div>
+        <div class="skeleton-line wide"></div>
+        <div class="skeleton-line short"></div>
+    </div>
 </div>
 
 <div id="resultsMeta" class="results-meta" style="display: none;">

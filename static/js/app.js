@@ -74,10 +74,8 @@ function showToast(message, type = 'info', duration = 4000) {
   container.appendChild(toast);
 
   setTimeout(() => {
-    toast.style.transition = 'opacity 180ms ease, transform 180ms ease';
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(6px)';
-    setTimeout(() => toast.remove(), 200);
+    toast.classList.add('leaving');
+    setTimeout(() => toast.remove(), 190);
   }, duration);
 }
 
@@ -156,12 +154,26 @@ function confirmAction({
   confirmBtn.className = dangerous ? 'btn btn-danger-solid btn-sm' : 'btn btn-primary btn-sm';
 
   return new Promise((resolve) => {
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cleanup = (result) => {
       confirmBtn.removeEventListener('click', onConfirm);
       cancelBtn.removeEventListener('click', onCancel);
       dialog.removeEventListener('cancel', onCancel);
-      if (dialog.open) dialog.close();
-      resolve(result);
+      if (dialog.open) {
+        if (reduced) {
+          dialog.close();
+          resolve(result);
+        } else {
+          dialog.classList.add('closing');
+          setTimeout(() => {
+            dialog.classList.remove('closing');
+            if (dialog.open) dialog.close();
+            resolve(result);
+          }, 160);
+        }
+      } else {
+        resolve(result);
+      }
     };
     const onConfirm = () => cleanup(true);
     const onCancel = (e) => {
