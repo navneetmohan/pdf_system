@@ -173,3 +173,26 @@ def test_job_service_rq_and_fallback(isolated_app):
         jid = job_service.enqueue_index_job(1, "/tmp/fake.pdf", redis_url="redis://localhost:6379/0")
         assert jid is None
         mock_thread.assert_called_once_with(1, "/tmp/fake.pdf")
+
+
+def test_recover_stale_processing_files_and_seed_admin_idempotent(isolated_app):
+    from app.models.category_model import CategoryRepository
+    from app.models.file_model import FileRepository
+    from app.models.user_model import UserRepository
+    from app.services.job_service import recover_stale_processing_files
+
+    cat = CategoryRepository.create("RecoverCat")
+    f = FileRepository.create("stuck.pdf", "stuck.pdf", cat.id, False, "h_stuck", 100, None, None)
+    FileRepository.update_index_status(f.id, "processing")
+    assert FileRepository.get_by_id(f.id).index_status == "processing"
+
+    recovered = recover_stale_processing_files()
+    assert recovered == 1
+    updated = FileRepository.get_by_id(f.id)
+    assert updated.index_status == "failed"
+    assert "interrupted" in (updated.index_error or "").lower()
+
+    # seed_admin is idempotent even if called multiple times
+    UserRepository.seed_admin("admin1", "Pass123456!")
+    UserRepository.seed_admin("admin1", "Pass123456!")
+    assert UserRepository.get_by_username("admin1") is not None

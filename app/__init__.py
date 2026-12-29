@@ -5,6 +5,7 @@ Production-grade Flask application with SQLite FTS5, background jobs, and securi
 import logging
 import os
 from flask import Flask, jsonify, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 from .config import Config
 from .extensions import db, limiter
 from .utils.auth import verify_csrf
@@ -36,9 +37,20 @@ def create_app(config_object: Config = None) -> Flask:
         if directory:
             os.makedirs(directory, exist_ok=True)
 
-    # Initialize DB schema
+    # Initialize DB schema and recover any jobs interrupted by a previous crash
     with app.app_context():
         db.init_schema()
+        if not app.config.get("TESTING", False):
+            from .services.job_service import recover_stale_processing_files
+            recovered = recover_stale_processing_files()
+            if recovered:
+                logging.getLogger(__name__).warning(
+                    "Recovered %s stale 'processing' file(s) from previous run.", recovered
+                )
+
+    # Respect reverse proxy headers (Nginx X-Forwarded-For / X-Forwarded-Proto) in production
+    if app.config.get("ENV") == "production" and not app.config.get("TESTING", False):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     # Register blueprints
     from .api.auth import auth_bp

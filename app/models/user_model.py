@@ -83,9 +83,13 @@ class UserRepository:
 
     @staticmethod
     def seed_admin(username: str, password: str):
-        """Idempotent: create admin user only if no users exist."""
+        """Idempotent: create admin user only if no users exist (safe under concurrent worker startup)."""
+        import sqlite3
         if not UserRepository.exists_any():
-            UserRepository.create(username, password, is_admin=True)
-            logger.info("Admin user seeded from environment variables.")
+            try:
+                UserRepository.create(username, password, is_admin=True)
+                logger.info("Admin user seeded from environment variables.")
+            except sqlite3.IntegrityError:
+                logger.debug("Admin seed skipped: concurrent worker already created user.")
         else:
             logger.debug("Admin seed skipped: users already exist.")
