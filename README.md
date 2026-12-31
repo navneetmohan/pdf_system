@@ -223,9 +223,16 @@ pdf_system/
 │   └── app.log                # Rotating JSON log
 │
 ├── tests/
-│   └── test_core.py           # 34 tests: auth, categories, upload, search, validation
+│   ├── conftest.py                    # Shared fixtures & programmatic PDF generator
+│   ├── test_core.py                   # Core API, auth, upload, search, validation tests
+│   ├── test_api_security.py           # CSRF, rate limits, XSS escaping, traversal tests
+│   ├── test_pdf_and_search.py         # Multi-page, encrypted, Unicode, BM25, highlighting
+│   ├── test_db_jobs_concurrency.py    # WAL, rollbacks, concurrency, RQ/thread fallback
+│   └── test_frontend_and_perf.py      # Route rendering, assets, 50-page perf benchmark
 │
-└── templates/ static/         # Redesigned SaaS UI (base.html + page templates, style.css, js/app.js)
+├── PDF_SYSTEM_TECHNICAL_DOCUMENTATION.md  # Exhaustive architecture & internals reference
+│
+└── templates/ static/         # Warm Editorial UI (base.html, style.css, motion.css, js/{app,motion,effects,tech-text}.js)
 ```
 
 **Design rule:** Services never import from `api/`. Models never import from `services/` or `api/`. This makes services independently testable without HTTP and models testable without business logic.
@@ -236,15 +243,87 @@ pdf_system/
 
 ### Prerequisites
 
-- Python 3.11+
-- Redis (optional — required for async indexing in production)
-- libmupdf-dev (optional — required for PyMuPDF; pypdf works without it)
+- **Python 3.10+** (Docker uses Python 3.12)
+- **Redis** *(optional — required only for RQ async workers in multi-process production; local dev uses in-process daemon threads automatically)*
+- **Docker & Docker Compose** *(optional — for containerized production deployment)*
+
+### Quick Start (Local Development)
+
+#### Windows (PowerShell)
+
+```powershell
+# 1. Clone and enter project
+git clone https://github.com/navneetmohan/pdf_system.git
+cd pdf_system
+
+# 2. Create and activate virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Configure environment
+Copy-Item .env.example .env
+# Edit .env and set at minimum:
+#   FLASK_ENV=development
+#   ADMIN_USERNAME=admin
+#   ADMIN_PASSWORD=your_chosen_password
+#   SECRET_KEY=<run: python -c "import secrets; print(secrets.token_hex(32))">
+
+# 5. Start the development server
+$env:FLASK_ENV="development"
+python wsgi.py
+```
+
+#### Linux / macOS (Bash)
+
+```bash
+# 1. Clone and enter project
+git clone https://github.com/navneetmohan/pdf_system.git
+cd pdf_system
+
+# 2. Create and activate virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Configure environment
+cp .env.example .env
+# Generate a 64-character SECRET_KEY and set ADMIN_PASSWORD + FLASK_ENV=development in .env
+python3 -c "import secrets; print(secrets.token_hex(32))"
+
+# 5. Start the development server
+FLASK_ENV=development python wsgi.py
+```
+
+Open **http://127.0.0.1:5000** in your browser. On first boot, `wsgi.py` initializes `data/pdf_system.db` (SQLite WAL + FTS5) and seeds the admin account from `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+
+### Quick Start (Docker Compose Production)
+
+```bash
+# 1. Copy and configure .env (SECRET_KEY and ADMIN_PASSWORD are required)
+cp .env.example .env
+
+# 2. Build and start app, RQ worker, Redis, and Nginx
+docker compose up --build -d
+
+# 3. Verify health
+curl http://localhost/api/auth/me
+```
 
 ### Running Tests
 
 ```bash
-# Run the full automated test suite
-pytest tests/ -v
+# Run the full automated test suite (59 tests)
+pytest -v
+```
+
+On Windows with the local `.venv`:
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
 ### Security & CSRF Notes
@@ -252,31 +331,6 @@ pytest tests/ -v
 - All configuration and secrets (`SECRET_KEY`, `ADMIN_PASSWORD`) must be provided via environment variables or a local untracked `.env` file (copy `.env.example` to `.env`). Never commit `.env` to version control.
 - Authenticated state-changing API endpoints (`POST`, `DELETE` under `/api/auth/logout`, `/api/categories`, `/api/files`) validate a session-bound `X-CSRF-Token` header (automatically attached by `static/js/app.js` from `<meta name="csrf-token">`). Read-only search endpoints (`/api/search/*`) do not require a CSRF token.
 - Search snippets from SQLite FTS5 are HTML-escaped on the server while preserving `<mark>` highlight tags.
-
-### Local Development
-
-```bash
-# 1. Clone and enter project
-git clone <repo> && cd pdf_system
-
-# 2. Create virtual environment
-python -m venv .venv && source .venv/bin/activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Configure environment
-cp .env.example .env
-# Edit .env — minimum required fields:
-#   SECRET_KEY=<generate with: python -c "import secrets; print(secrets.token_hex(32))">
-#   ADMIN_PASSWORD=<your chosen password>
-#   FLASK_ENV=development
-
-# 5. Run development server
-python wsgi.py
-# → http://127.0.0.1:5000
-# Admin user is seeded from ADMIN_USERNAME/ADMIN_PASSWORD on first start.
-```
 
 ### Environment Variables
 
