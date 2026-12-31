@@ -110,7 +110,7 @@
                 <form id="quickSearchForm" role="search" style="align-self: end;">
                     <label for="quickQuery" class="form-label">Search Your Library</label>
                     <div class="search-bar-editorial">
-                        <svg class="icon icon-sm" style="color: var(--earth);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg class="icon icon-sm search-icon" style="color: var(--earth);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                         </svg>
                         <input type="text" id="quickQuery" class="search-bar-input" placeholder="Ask something about your documents..." required>
@@ -137,7 +137,7 @@
 
     <!-- SECTION F: FINAL DARK ESPRESSO CTA -->
     <section class="editorial-cta-dark" aria-label="Get started">
-        <div class="container-inner">
+        <div class="container-inner reveal">
             <h2 class="section-heading">Make room for clarity.</h2>
             <p class="cta-desc">Bring your documents together and discover a simpler way to work with information.</p>
             <a href="{{ url_for('views.search_page') }}" class="btn btn-lg btn-ivory">Get Started</a>

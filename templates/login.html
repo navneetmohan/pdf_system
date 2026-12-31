@@ -76,11 +76,16 @@
         if (!username || !password) {
             errEl.textContent = 'Please enter both username and password.';
             errEl.style.display = 'block';
+            if (window.DocMotion) DocMotion.shakeElement(errEl);
             return;
         }
 
-        btn.disabled = true;
-        btn.textContent = 'Signing in...';
+        if (window.DocMotion) {
+            DocMotion.setButtonLoading(btn, true, 'Signing in...');
+        } else {
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+        }
 
         try {
             const resp = await fetch('/api/auth/login', {
@@ -93,16 +98,26 @@
             if (!resp.ok) {
                 errEl.textContent = data.error || 'Invalid username or password.';
                 errEl.style.display = 'block';
-                btn.disabled = false;
-                btn.textContent = 'Sign in';
+                if (window.DocMotion) {
+                    DocMotion.setButtonLoading(btn, false);
+                    DocMotion.shakeElement(errEl);
+                } else {
+                    btn.disabled = false;
+                    btn.textContent = 'Sign in';
+                }
                 return;
             }
             window.location.href = '/';
         } catch (err) {
             errEl.textContent = 'Unable to reach the server. Please try again.';
             errEl.style.display = 'block';
-            btn.disabled = false;
-            btn.textContent = 'Sign in';
+            if (window.DocMotion) {
+                DocMotion.setButtonLoading(btn, false);
+                DocMotion.shakeElement(errEl);
+            } else {
+                btn.disabled = false;
+                btn.textContent = 'Sign in';
+            }
         }
     });
 })();

@@ -28,7 +28,7 @@
                 <label class="form-label">PDF Document</label>
                 <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drag and drop your PDF files here or browse your device">
                     <input type="file" id="pdfInput" name="pdf" accept=".pdf,application/pdf" style="display: none;" required>
-                    <svg class="icon icon-md" style="color: var(--brown);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg class="icon icon-md dropzone-icon" style="color: var(--brown);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
                     </svg>
                     <div class="dropzone-title">Drag and drop your PDF files here, or browse your device.</div>
@@ -195,13 +195,18 @@ document.getElementById('uploadForm').addEventListener('submit', (e) => {
     formData.append('pdf', file);
     formData.append('category_id', categoryId);
 
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Uploading...';
+    if (window.DocMotion) {
+        DocMotion.setButtonLoading(submitBtn, true, 'Uploading...');
+    } else {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Uploading...';
+    }
     const progressWrap = document.getElementById('uploadProgressWrap');
     const progressBar = document.getElementById('uploadProgressBar');
     const progressPct = document.getElementById('uploadProgressPct');
     progressWrap.style.display = 'block';
     progressBar.style.width = '0%';
+    progressBar.classList.add('is-active');
     progressPct.textContent = '0%';
 
     const xhr = new XMLHttpRequest();
@@ -218,6 +223,7 @@ document.getElementById('uploadForm').addEventListener('submit', (e) => {
     };
 
     xhr.onload = () => {
+        progressBar.classList.remove('is-active');
         let data = {};
         try { data = JSON.parse(xhr.responseText); } catch (_) {}
         if (xhr.status === 201 && data.file) {
@@ -225,16 +231,27 @@ document.getElementById('uploadForm').addEventListener('submit', (e) => {
             startPolling(data.file.id, data.file.original_name);
         } else {
             showError(data.error || 'Unable to upload document.');
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Upload & Start Indexing';
+            if (window.DocMotion) {
+                DocMotion.setButtonLoading(submitBtn, false);
+                DocMotion.shakeElement(errorAlert);
+            } else {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload & Start Indexing';
+            }
             progressWrap.style.display = 'none';
         }
     };
 
     xhr.onerror = () => {
+        progressBar.classList.remove('is-active');
         showError('Network error during upload.');
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Upload & Start Indexing';
+        if (window.DocMotion) {
+            DocMotion.setButtonLoading(submitBtn, false);
+            DocMotion.shakeElement(errorAlert);
+        } else {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Upload & Start Indexing';
+        }
         progressWrap.style.display = 'none';
     };
 
@@ -256,12 +273,14 @@ function updateProcessingStepper(status) {
         steps.forEach((el) => el.classList.add('done'));
     } else if (status === 'failed') {
         get('uploaded').classList.add('done');
+        get('extracting').classList.add('failed');
     }
 }
 
 function startPolling(fileId, name) {
     document.getElementById('uploadCard').style.display = 'none';
     const statusCard = document.getElementById('statusCard');
+    statusCard.classList.add('animated-list-item');
     statusCard.style.display = 'block';
     document.getElementById('statusHeading').textContent = `Processing "${name}"`;
     document.getElementById('statusDetails').textContent = 'Extracting text and updating full-text search index.';
@@ -303,10 +322,15 @@ function startPolling(fileId, name) {
 function resetForm() {
     clearSelection();
     document.getElementById('uploadProgressWrap').style.display = 'none';
+    document.getElementById('uploadProgressBar').classList.remove('is-active');
     document.getElementById('uploadCard').style.display = 'block';
     document.getElementById('statusCard').style.display = 'none';
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Upload & Start Indexing';
+    if (window.DocMotion) {
+        DocMotion.setButtonLoading(submitBtn, false);
+    } else {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Upload & Start Indexing';
+    }
     loadCategoriesDropdown();
 }
 
@@ -314,7 +338,9 @@ document.getElementById('openNewCatBtn').addEventListener('click', () => {
     document.getElementById('newCatName').value = '';
     newCatDialog.showModal();
 });
-document.getElementById('cancelNewCatBtn').addEventListener('click', () => newCatDialog.close());
+document.getElementById('cancelNewCatBtn').addEventListener('click', () => {
+    if (window.DocMotion) DocMotion.closeDialog(newCatDialog); else newCatDialog.close();
+});
 
 document.getElementById('newCatForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -329,7 +355,7 @@ document.getElementById('newCatForm').addEventListener('submit', async (e) => {
         const data = await res.json().catch(() => ({}));
         if (res.status === 201 && data.category) {
             showToast(`Category "${data.category.name}" created.`, 'success');
-            newCatDialog.close();
+            if (window.DocMotion) await DocMotion.closeDialog(newCatDialog); else newCatDialog.close();
             await loadCategoriesDropdown(data.category.id);
         } else {
             showToast(data.error || 'Unable to create category.', 'error');

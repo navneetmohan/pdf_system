@@ -154,26 +154,22 @@ function confirmAction({
   confirmBtn.className = dangerous ? 'btn btn-danger-solid btn-sm' : 'btn btn-primary btn-sm';
 
   return new Promise((resolve) => {
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cleanup = (result) => {
+    const prevFocus = document.activeElement;
+    const cleanup = async (result) => {
       confirmBtn.removeEventListener('click', onConfirm);
       cancelBtn.removeEventListener('click', onCancel);
       dialog.removeEventListener('cancel', onCancel);
       if (dialog.open) {
-        if (reduced) {
-          dialog.close();
-          resolve(result);
+        if (window.DocMotion && typeof window.DocMotion.closeDialog === 'function') {
+          await window.DocMotion.closeDialog(dialog);
         } else {
-          dialog.classList.add('closing');
-          setTimeout(() => {
-            dialog.classList.remove('closing');
-            if (dialog.open) dialog.close();
-            resolve(result);
-          }, 160);
+          dialog.close();
         }
-      } else {
-        resolve(result);
       }
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        prevFocus.focus();
+      }
+      resolve(result);
     };
     const onConfirm = () => cleanup(true);
     const onCancel = (e) => {
@@ -184,6 +180,9 @@ function confirmAction({
     confirmBtn.addEventListener('click', onConfirm);
     cancelBtn.addEventListener('click', onCancel);
     dialog.addEventListener('cancel', onCancel);
+    if (window.DocMotion && typeof window.DocMotion.enhanceDialog === 'function') {
+      window.DocMotion.enhanceDialog(dialog, cleanup);
+    }
     dialog.showModal();
   });
 }
@@ -229,9 +228,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const mobileBtn = document.getElementById('mobileMenuBtn');
   const mobileDrawer = document.getElementById('mobileDrawer');
   if (mobileBtn && mobileDrawer) {
+    const closeMobileDrawer = () => {
+      if (!mobileDrawer.classList.contains('open')) return;
+      mobileDrawer.classList.remove('open');
+      mobileBtn.setAttribute('aria-expanded', 'false');
+    };
     mobileBtn.addEventListener('click', () => {
       const open = mobileDrawer.classList.toggle('open');
       mobileBtn.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileDrawer.classList.contains('open')) {
+        closeMobileDrawer();
+        mobileBtn.focus();
+      }
+    });
+    mobileDrawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', closeMobileDrawer);
     });
   }
 

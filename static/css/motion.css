@@ -1,0 +1,641 @@
+/* ==========================================================================
+   Doc Docs — Centralized Motion & Micro-interaction System
+   Design Principles:
+     - Warm Editorial Minimalism (Linear / Stripe / Vercel polish)
+     - GPU-composited properties only (transform, opacity, filter)
+     - Strict 5-colour palette compatibility
+     - Full prefers-reduced-motion support (per-component, no 0.01ms hack)
+   ========================================================================== */
+
+:root {
+  /* Easing Curves */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-sine: cubic-bezier(0.37, 0, 0.63, 1);
+
+  /* Standardized Durations */
+  --dur-press: 100ms;
+  --dur-hover: 180ms;
+  --dur-dropdown: 200ms;
+  --dur-modal: 280ms;
+  --dur-page: 420ms;
+  --dur-reveal: 520ms;
+}
+
+/* ── 1. Page Entrance & Sequential Header Reveal ─────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .page-main > .page-header,
+  .upload-shell > .page-header,
+  .auth-shell {
+    animation: ddPageEnter var(--dur-page) var(--ease-out-expo) both;
+  }
+
+  .page-header .eyebrow {
+    animation: ddFadeUp 360ms var(--ease-out-expo) 30ms both;
+  }
+
+  .page-header .page-title {
+    animation: ddFadeUp 420ms var(--ease-out-expo) 70ms both;
+  }
+
+  .page-header .page-subtitle {
+    animation: ddFadeUp 440ms var(--ease-out-expo) 110ms both;
+  }
+
+  .page-header > .toolbar-group,
+  .page-header > .btn,
+  .page-header > .btn-link {
+    animation: ddFadeUp 400ms var(--ease-out-expo) 130ms both;
+  }
+
+  .editorial-hero .eyebrow {
+    animation: ddFadeUp 400ms var(--ease-out-expo) 40ms both;
+  }
+
+  .editorial-hero .hero-subtitle {
+    animation: ddFadeUp 480ms var(--ease-out-expo) 160ms both;
+  }
+
+  .editorial-hero .hero-actions {
+    animation: ddFadeUp 500ms var(--ease-out-expo) 220ms both;
+  }
+
+  .inline-summary {
+    animation: ddFadeUp 380ms var(--ease-out-expo) 120ms both;
+  }
+
+  .toolbar,
+  .folder-strip {
+    animation: ddFadeUp 380ms var(--ease-out-expo) 140ms both;
+  }
+}
+
+@keyframes ddPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ddFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── 2. Scroll-Based Reveals (Restrained, Single-Shot) ───────────────────── */
+.reveal {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity var(--dur-reveal) var(--ease-out-expo),
+      transform var(--dur-reveal) var(--ease-out-expo);
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Staggered children inside revealed sections */
+  .reveal .editorial-row,
+  .reveal .step-col {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 460ms var(--ease-out-expo),
+      transform 460ms var(--ease-out-expo),
+      background-color var(--dur-hover) ease;
+  }
+
+  .reveal.is-visible .editorial-row,
+  .reveal.is-visible .step-col {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal.is-visible .editorial-row:nth-child(1),
+  .reveal.is-visible .step-col:nth-child(1) { transition-delay: 60ms; }
+  .reveal.is-visible .editorial-row:nth-child(2),
+  .reveal.is-visible .step-col:nth-child(2) { transition-delay: 130ms; }
+  .reveal.is-visible .editorial-row:nth-child(3),
+  .reveal.is-visible .step-col:nth-child(3) { transition-delay: 200ms; }
+  .reveal.is-visible .editorial-row:nth-child(4),
+  .reveal.is-visible .step-col:nth-child(4) { transition-delay: 270ms; }
+}
+
+/* ── 3. Navigation & Dropdowns ───────────────────────────────────────────── */
+.nav-center {
+  position: relative;
+}
+
+.nav-link {
+  position: relative;
+  border-bottom: none;
+  transition: color var(--dur-hover) ease;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  background: var(--brown);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-dropdown) var(--ease-out-expo);
+}
+
+.nav-link:hover::after,
+.nav-link.active::after {
+  transform: scaleX(1);
+}
+
+/* Sliding indicator pill when JS enhances .nav-center */
+.nav-center.has-indicator .nav-link::after {
+  display: none;
+}
+
+.nav-indicator {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 1.5px;
+  background: var(--brown);
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: left center;
+  transition:
+    transform var(--dur-dropdown) var(--ease-out-expo),
+    width var(--dur-dropdown) var(--ease-out-expo),
+    opacity 150ms ease;
+}
+
+.nav-indicator.visible {
+  opacity: 1;
+}
+
+/* Account trigger chevron rotation */
+.account-trigger .icon {
+  transition: transform var(--dur-dropdown) var(--ease-out-expo);
+}
+
+.account-trigger[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.dropdown-panel {
+  transform-origin: top right;
+  box-shadow: 0 8px 24px rgba(44, 31, 28, 0.08);
+  transition:
+    opacity var(--dur-dropdown) var(--ease-out-expo),
+    transform var(--dur-dropdown) var(--ease-out-expo),
+    visibility var(--dur-dropdown) ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown-panel {
+    transform: translateY(-6px) scale(0.97);
+  }
+  .dropdown-panel.open {
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Smooth mobile drawer using CSS grid row expansion */
+.mobile-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  padding: 0 24px;
+  border-bottom-color: transparent;
+  overflow: hidden;
+  visibility: hidden;
+  transition:
+    grid-template-rows 240ms var(--ease-out-expo),
+    padding 240ms var(--ease-out-expo),
+    border-color 200ms ease,
+    visibility 240ms ease;
+}
+
+.mobile-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.mobile-drawer.open {
+  display: grid;
+  grid-template-rows: 1fr;
+  padding: 16px 24px 20px;
+  border-bottom-color: var(--taupe);
+  visibility: visible;
+}
+
+.mobile-drawer.open .mobile-drawer-inner {
+  opacity: 1;
+}
+
+@media (min-width: 769px) {
+  .mobile-drawer,
+  .mobile-drawer.open {
+    display: none;
+  }
+}
+
+/* ── 4. Buttons, Micro-interactions & Tooltips ───────────────────────────── */
+.btn {
+  transition:
+    background-color var(--dur-hover) ease,
+    color var(--dur-hover) ease,
+    border-color var(--dur-hover) ease,
+    box-shadow var(--dur-hover) ease,
+    transform var(--dur-press) var(--ease-out-quart);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:hover:not(:disabled) {
+    transform: scale(1.015);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .folder-chip:hover {
+    transform: translateY(-1px);
+  }
+
+  .folder-chip:active {
+    transform: scale(0.98);
+  }
+}
+
+/* Inline button spinner */
+.dd-spinner {
+  width: 14px;
+  height: 14px;
+  border: 1.75px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dd-spinner {
+    animation: ddSpin 680ms linear infinite;
+  }
+}
+
+@keyframes ddSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Subtle error shake for form validation feedback */
+@media (prefers-reduced-motion: no-preference) {
+  .is-shaking {
+    animation: ddShake 320ms var(--ease-out-quart);
+  }
+}
+
+@keyframes ddShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+/* Pure CSS Accessible Tooltips */
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 5px 9px;
+  background: var(--espresso);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  border-radius: var(--radius);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 90;
+  transition: opacity 150ms ease, transform 150ms var(--ease-out-expo);
+}
+
+[data-tooltip]:hover::before,
+[data-tooltip]:focus-visible::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── 5. Lists, Cards & Workspace Rows ────────────────────────────────────── */
+.animated-list-item {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animated-list-item {
+    animation: ddListIn 320ms var(--ease-out-expo) both;
+  }
+}
+
+@keyframes ddListIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.result-row {
+  transition:
+    background-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .result-row:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* ── 6. Search Experience & Expandable Preview ───────────────────────────── */
+.search-bar-editorial {
+  transition:
+    border-color var(--dur-hover) ease,
+    box-shadow var(--dur-hover) ease;
+}
+
+.search-bar-editorial:focus-within {
+  border-color: var(--brown);
+  box-shadow: 0 0 0 3px rgba(112, 78, 50, 0.12);
+}
+
+.search-bar-editorial .search-icon {
+  transition: color var(--dur-hover) ease, transform var(--dur-hover) var(--ease-out-expo);
+}
+
+.search-bar-editorial:focus-within .search-icon {
+  color: var(--brown) !important;
+  transform: scale(1.06);
+}
+
+.result-snippet mark {
+  border-radius: 2px;
+  transition: background-color 220ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .result-snippet mark {
+    animation: ddMarkHighlight 480ms var(--ease-out-expo) both;
+  }
+}
+
+@keyframes ddMarkHighlight {
+  from {
+    background-color: rgba(151, 124, 88, 0);
+  }
+  to {
+    background-color: rgba(151, 124, 88, 0.25);
+  }
+}
+
+/* Expandable preview drawer inside search results */
+.result-preview-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--ease-out-expo);
+}
+
+.result-preview-panel.open {
+  grid-template-rows: 1fr;
+}
+
+.result-preview-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.result-preview-panel.open .result-preview-inner {
+  opacity: 1;
+}
+
+.result-preview-meta {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--bg-subtle);
+  border-left: 2px solid var(--brown);
+  font-size: 13px;
+  color: var(--earth);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.result-preview-toggle .icon-chevron {
+  transition: transform 200ms var(--ease-out-expo);
+}
+
+.result-preview-toggle[aria-expanded="true"] .icon-chevron {
+  transform: rotate(180deg);
+}
+
+/* ── 7. PDF Upload & Processing States ───────────────────────────────────── */
+.dropzone {
+  transition:
+    border-color var(--dur-hover) ease,
+    background-color var(--dur-hover) ease,
+    transform 220ms var(--ease-out-expo);
+}
+
+.dropzone .dropzone-icon {
+  transition: transform 240ms var(--ease-out-expo), color var(--dur-hover) ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dropzone:hover .dropzone-icon,
+  .dropzone.dragover .dropzone-icon {
+    transform: translateY(-3px);
+    color: var(--espresso) !important;
+  }
+
+  .dropzone.dragover {
+    transform: scale(1.006);
+  }
+}
+
+.progress-fill {
+  position: relative;
+  transition: width 220ms var(--ease-out-quart);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-fill.is-active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(235, 233, 223, 0.45) 50%,
+      transparent 100%
+    );
+    animation: ddProgressSheen 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes ddProgressSheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+.step-col {
+  transition: border-color 280ms ease;
+}
+
+.step-col .step-num {
+  transition: color 260ms ease, transform 260ms var(--ease-out-expo);
+}
+
+.step-col.active .step-num {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step-col.active .step-num {
+    animation: ddStepPulse 1.6s var(--ease-in-out-sine) infinite;
+  }
+}
+
+@keyframes ddStepPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.48; }
+}
+
+.step-col.failed .step-num {
+  color: var(--espresso);
+}
+
+/* ── 8. Top-Layer Dialogs & Modals (@starting-style + fallback) ──────────── */
+dialog.modal-dialog {
+  opacity: 0;
+  box-shadow: 0 20px 50px rgba(44, 31, 28, 0.16);
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--dur-modal);
+  transition-timing-function: var(--ease-out-expo);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal-dialog {
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+dialog.modal-dialog[open]:where(:not([data-closing]):not(.closing)) {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.modal-dialog[open]:where(:not([data-closing]):not(.closing)) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal-dialog[open]:where(:not([data-closing]):not(.closing)) {
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    dialog.modal-dialog[open]:where(:not([data-closing]):not(.closing)) {
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+}
+
+dialog.modal-dialog::backdrop {
+  background-color: rgba(44, 31, 28, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: var(--dur-modal);
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.modal-dialog[open]:where(:not([data-closing]):not(.closing))::backdrop {
+  background-color: rgba(44, 31, 28, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+@starting-style {
+  dialog.modal-dialog[open]:where(:not([data-closing]):not(.closing))::backdrop {
+    background-color: rgba(44, 31, 28, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.modal-dialog,
+  dialog.modal-dialog::backdrop {
+    transition-duration: 120ms;
+  }
+}
+
+/* ── 9. Reduced Motion Safeguards (non-destructive) ──────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skeleton-line {
+    animation: none;
+    background: rgba(186, 167, 136, 0.22);
+  }
+
+  .status-processing .status-dot,
+  .dropzone.dragover {
+    animation: none;
+  }
+
+  .toast {
+    animation: none;
+  }
+}

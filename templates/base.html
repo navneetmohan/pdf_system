@@ -7,6 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23704e32' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3C/svg%3E">
     <title>{% block title %}Doc Docs{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}">
     {% block head %}{% endblock %}
 </head>
 <body>
@@ -53,18 +54,20 @@
     </header>
 
     <nav id="mobileDrawer" class="mobile-drawer" aria-label="Mobile navigation">
-        <a href="{{ url_for('views.index') }}" class="nav-link {% if request.endpoint == 'views.index' %}active{% endif %}">Home</a>
-        <a href="{{ url_for('views.index') }}#features" class="nav-link">Features</a>
-        <a href="{{ url_for('views.index') }}#how-it-works" class="nav-link">How It Works</a>
-        <a href="{{ url_for('views.search_page') }}" class="nav-link {% if request.endpoint == 'views.search_page' %}active{% endif %}">Search</a>
-        <a href="{{ url_for('views.select_page') }}" class="nav-link {% if request.endpoint == 'views.select_page' %}active{% endif %}">Workspace</a>
-        <a href="{{ url_for('views.temp_upload_page') }}" class="nav-link {% if request.endpoint == 'views.temp_upload_page' %}active{% endif %}">Quick Upload</a>
-        {% if current_user_is_admin %}
-        <div class="dropdown-divider"></div>
-        <a href="{{ url_for('views.admin_page') }}" class="nav-link {% if request.endpoint == 'views.admin_page' %}active{% endif %}">Administration</a>
-        <a href="{{ url_for('views.upload_page') }}" class="nav-link {% if request.endpoint == 'views.upload_page' %}active{% endif %}">Upload Document</a>
-        <a href="{{ url_for('views.delete_page') }}" class="nav-link {% if request.endpoint == 'views.delete_page' %}active{% endif %}">Manage Files</a>
-        {% endif %}
+        <div class="mobile-drawer-inner">
+            <a href="{{ url_for('views.index') }}" class="nav-link {% if request.endpoint == 'views.index' %}active{% endif %}">Home</a>
+            <a href="{{ url_for('views.index') }}#features" class="nav-link">Features</a>
+            <a href="{{ url_for('views.index') }}#how-it-works" class="nav-link">How It Works</a>
+            <a href="{{ url_for('views.search_page') }}" class="nav-link {% if request.endpoint == 'views.search_page' %}active{% endif %}">Search</a>
+            <a href="{{ url_for('views.select_page') }}" class="nav-link {% if request.endpoint == 'views.select_page' %}active{% endif %}">Workspace</a>
+            <a href="{{ url_for('views.temp_upload_page') }}" class="nav-link {% if request.endpoint == 'views.temp_upload_page' %}active{% endif %}">Quick Upload</a>
+            {% if current_user_is_admin %}
+            <div class="dropdown-divider"></div>
+            <a href="{{ url_for('views.admin_page') }}" class="nav-link {% if request.endpoint == 'views.admin_page' %}active{% endif %}">Administration</a>
+            <a href="{{ url_for('views.upload_page') }}" class="nav-link {% if request.endpoint == 'views.upload_page' %}active{% endif %}">Upload Document</a>
+            <a href="{{ url_for('views.delete_page') }}" class="nav-link {% if request.endpoint == 'views.delete_page' %}active{% endif %}">Manage Files</a>
+            {% endif %}
+        </div>
     </nav>
 
     {% block main_wrapper %}
@@ -83,6 +86,7 @@
     </dialog>
 
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    <script src="{{ url_for('static', filename='js/motion.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     <script src="{{ url_for('static', filename='js/effects.js') }}"></script>
     {% block scripts %}{% endblock %}

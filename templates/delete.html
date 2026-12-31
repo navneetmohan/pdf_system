@@ -153,6 +153,9 @@ function renderFiles() {
     tbody.querySelectorAll('.delete-file-btn').forEach((btn) => {
         btn.addEventListener('click', () => confirmDeleteFile(parseInt(btn.dataset.id, 10), btn.dataset.name));
     });
+    if (window.DocMotion) {
+        DocMotion.staggerElements(tbody.querySelectorAll('tr'), { step: 25, maxDelay: 250 });
+    }
 }
 
 async function confirmDeleteFile(fileId, name) {

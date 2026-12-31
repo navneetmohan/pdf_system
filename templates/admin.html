@@ -68,15 +68,21 @@ async function loadAdminStats() {
         ]);
         if (catsRes.ok) {
             const c = await catsRes.json();
-            document.getElementById('statCats').textContent = (c.categories || []).length;
+            const val = (c.categories || []).length;
+            const el = document.getElementById('statCats');
+            if (window.DocMotion) DocMotion.animateNumber(el, val); else el.textContent = val;
         }
         if (permRes.ok) {
             const p = await permRes.json();
-            document.getElementById('statPermFiles').textContent = p.pagination?.total ?? 0;
+            const val = p.pagination?.total ?? 0;
+            const el = document.getElementById('statPermFiles');
+            if (window.DocMotion) DocMotion.animateNumber(el, val); else el.textContent = val;
         }
         if (tempRes.ok) {
             const t = await tempRes.json();
-            document.getElementById('statTempFiles').textContent = t.pagination?.total ?? 0;
+            const val = t.pagination?.total ?? 0;
+            const el = document.getElementById('statTempFiles');
+            if (window.DocMotion) DocMotion.animateNumber(el, val); else el.textContent = val;
         }
     } catch (err) {
         console.error('Failed to load admin stats:', err);
@@ -114,6 +120,9 @@ async function loadCategoriesList() {
         tbody.querySelectorAll('.delete-cat-btn').forEach((btn) => {
             btn.addEventListener('click', () => deleteCategory(parseInt(btn.dataset.id, 10), btn.dataset.name));
         });
+        if (window.DocMotion) {
+            DocMotion.staggerElements(tbody.querySelectorAll('tr'), { step: 30, maxDelay: 240 });
+        }
     } catch (err) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 24px;">Unable to load categories.</td></tr>';
     }
@@ -126,7 +135,11 @@ document.getElementById('createCatForm').addEventListener('submit', async (e) =>
     if (!name) return;
 
     const btn = document.getElementById('createCatBtn');
-    btn.disabled = true;
+    if (window.DocMotion) {
+        DocMotion.setButtonLoading(btn, true, 'Adding...');
+    } else {
+        btn.disabled = true;
+    }
 
     try {
         const res = await fetch('/api/categories', {
@@ -141,11 +154,16 @@ document.getElementById('createCatForm').addEventListener('submit', async (e) =>
             await Promise.all([loadCategoriesList(), loadAdminStats()]);
         } else {
             showToast(data.error || 'Unable to create category.', 'error');
+            if (window.DocMotion) DocMotion.shakeElement(input);
         }
     } catch (err) {
         showToast('Network error while creating category.', 'error');
     } finally {
-        btn.disabled = false;
+        if (window.DocMotion) {
+            DocMotion.setButtonLoading(btn, false);
+        } else {
+            btn.disabled = false;
+        }
     }
 });
 

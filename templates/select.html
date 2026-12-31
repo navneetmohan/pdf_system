@@ -141,6 +141,9 @@ async function loadCategories() {
                 strip.appendChild(chip);
             }
         });
+        if (strip && window.DocMotion) {
+            DocMotion.staggerElements(strip.querySelectorAll('.folder-chip'), { step: 28, maxDelay: 180 });
+        }
     } catch (err) {
         console.error('Failed to load categories:', err);
     }
@@ -172,9 +175,16 @@ function updateInlineSummary() {
         return;
     }
     const processing = allFiles.filter((f) => f.index_status === 'pending' || f.index_status === 'processing').length;
-    document.getElementById('sumTotal').textContent = allFiles.length;
+    const totalEl = document.getElementById('sumTotal');
+    const procEl = document.getElementById('sumProcessing');
+    if (window.DocMotion) {
+        DocMotion.animateNumber(totalEl, allFiles.length);
+        DocMotion.animateNumber(procEl, processing);
+    } else {
+        totalEl.textContent = allFiles.length;
+        procEl.textContent = processing;
+    }
     document.getElementById('sumRecent').textContent = formatDate(allFiles[0].created_at);
-    document.getElementById('sumProcessing').textContent = processing;
     summary.style.display = 'flex';
 }
 
@@ -242,8 +252,8 @@ function renderFiles() {
             <td>${renderStatusBadge(f.index_status, f.is_temp)}</td>
             <td style="text-align: right;">
                 <div class="row-actions">
-                    <a href="${serveUrl}" target="_blank" rel="noopener" class="btn-link">Open</a>
-                    <a href="${searchUrl}" class="btn-link">Search</a>
+                    <a href="${serveUrl}" target="_blank" rel="noopener" class="btn-link" data-tooltip="Open PDF in new tab">Open</a>
+                    <a href="${searchUrl}" class="btn-link" data-tooltip="Search inside document">Search</a>
                     ${isAdmin ? `<button type="button" class="btn-link delete-doc-btn" data-id="${f.id}" data-name="${escapeHtml(name)}">Delete</button>` : ''}
                 </div>
             </td>
